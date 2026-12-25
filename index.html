@@ -653,11 +653,11 @@ body.guest .gnote{display:block}
       <div class="credits3d">© Modeli 3D: _the.render.box_ · CC BY 4.0</div>
     </div>
 
-    <div class="gnote">Prek <b>KAPAKUN</b> për <b>TRIP MODE</b> • prek <b>DYERT</b> për t'i hapur/mbyllur</div>
+    <div class="gnote">Prek <b>KAPAKUN</b> për <b>TRIP MODE</b> • <b>DYERT</b> për t'i hapur/mbyllur • <b>Butoni fizik</b>: 1 shtypje = NDEZ / FIK</div>
 
     <!-- 8 butona ne rrjet 4x2 kompakt -->
     <!-- Rreshti 1: NDIZ · SHKYÇ · UDHËTIM · MBYLLJE TOTALE
-         Rreshti 2: XHAMAT · TAVANI · GPS · ÇELËSI SERVISIT -->
+         Rreshti 2: XHAMAT · GPS · ÇELËSI SERVISIT -->
     <div class="actions">
       <button id="btn-engine" class="btn bgreen" onclick="sendCommand('START')">
         <span id="icon-engine"><svg class="ico-lg" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></span>
@@ -679,9 +679,6 @@ body.guest .gnote{display:block}
         <svg class="ico-lg" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="9" rx="2.5"/><path d="M3 13.5h18"/><path d="M6.5 9 8 6h8l1.5 3"/></svg>
         <span class="lbl">XHAMAT</span></button>
 
-      <button id="btn-sunroof" class="btn borange" onclick="tavaniSiguri()">
-        <svg class="ico-lg" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2.5"/><rect x="6" y="10" width="12" height="4" rx="1.4"/></svg>
-        <span class="lbl">TAVANI</span></button>
 
       <button id="btn-gps" class="btn bgreen" onclick="sendCommand('GPS')">
         <svg class="ico-lg" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="2.8"/></svg>
@@ -854,7 +851,7 @@ body.guest .gnote{display:block}
     <div class="card">
       <div class="title">KOHËT E VEPRIMEVE</div>
       <div class="row"><span>KOHA E XHAMAVE</span><b class="accent" onclick="setKohaXhamat()" data-m="txhamat">4500 ms</b></div>
-      <div class="row"><span>KOHA E KANDELËS</span><b class="accent" onclick="setKohaKandele()" data-m="tkandele">3000 ms</b></div>
+      <div class="row"><span>KOHA E KANDELËS</span><b class="accent" onclick="setKohaKandele()" data-m="tkandele">5000 ms</b></div>
       <div class="row"><span>MBYLLJA TOTALE</span><b class="green" onclick="toggleMenyraMT()" data-m="mtmenyra">E SIGURT</b></div>
     </div>
 
@@ -1061,11 +1058,11 @@ body.guest .gnote{display:block}
    1) FIREBASE + MQTT — IDENTIKE ME ORIGJINALIN
    ========================================================================= */
 const firebaseConfig={
- apiKey:"AIzaSyCfTzuQxNhCMKQ3N7QqErSaaVLSB7O4t_k",
- authDomain:"aa496iz.firebaseapp.com",
- databaseURL:"https://aa496iz-default-rtdb.europe-west1.firebasedatabase.app",
- projectId:"aa496iz",storageBucket:"aa496iz.firebasestorage.app",
- messagingSenderId:"372026781809",appId:"1:372026781809:web:e25700aee5049da2802bd0"
+ apiKey:"VENDO_API_KEY_E_PROJEKTIT_TE_RI",
+ authDomain:"VENDO_PROJECT_ID.firebaseapp.com",
+ databaseURL:"https://VENDO_PROJECT_ID-default-rtdb.europe-west1.firebasedatabase.app",
+ projectId:"VENDO_PROJECT_ID",storageBucket:"VENDO_PROJECT_ID.firebasestorage.app",
+ messagingSenderId:"VENDO_SENDER_ID",appId:"VENDO_APP_ID"
 };
 /* ^^^ PROJEKT I RI FIREBASE per Aveo-n — ploteso me vlerat nga
    Firebase Console > Project settings > Web app. Deri sa t'i vendosesh,
@@ -1291,7 +1288,7 @@ window.addEventListener("pagehide",()=>{
 /* ---------- KOHËT E VEPRIMEVE (dërgohen te ESP32 me CFG:) ---------- */
 function syncKohet(){
  mirror("txhamat",(localStorage.getItem("tXhamat")||"4500")+" ms");
- mirror("tkandele",(localStorage.getItem("tKandele")||"3000")+" ms");
+ mirror("tkandele",(localStorage.getItem("tKandele")||"5000")+" ms");
 }
 function setKohaXhamat(){
  if(!needAdmin())return;
@@ -1306,7 +1303,7 @@ function setKohaXhamat(){
 }
 function setKohaKandele(){
  if(!needAdmin())return;
- const cur=localStorage.getItem("tKandele")||"3000";
+ const cur=localStorage.getItem("tKandele")||"5000";
  const v=prompt("Koha e kandelës në milisekonda\n(pritja para ndezjes së motorit)\n\nP.sh. 3000 = 3 sekonda:",cur);
  if(v===null)return;
  const n=parseInt(String(v).replace(/\D/g,""),10);
@@ -1737,15 +1734,11 @@ async function mbylljeHapPasHapi(){
   return prit(ms);
  };
  try{
-  const tXhamat=parseInt(localStorage.getItem("tXhamat")||"6000",10);
-  await hap("KUADRI_ON",   "1/5 Kuadri...",        3000);
-  await hap("SUNROOF_RAW", "2/5 Tavani...",        1200);
-  await hap("WINDOWS_RAW", "3/5 Xhamat...",        tXhamat+1500);
-  /* prit sa të mbushen 8s nga pulsi i tavanit */
-  const mbetur=Math.max(0, 8000-(1200+tXhamat+1500));
-  if(mbetur>0)await prit(mbetur);
-  await hap("KUADRI_OFF",  "4/5 Fik kuadrin...",   1500);
-  await hap("LOCK",        "5/5 Kyç dyert...",     1200);
+  const tXhamat=parseInt(localStorage.getItem("tXhamat")||"4500",10);
+  await hap("KUADRI_ON",   "1/4 Kuadri...",        1500);
+  await hap("WINDOWS_RAW", "2/4 Xhamat...",        tXhamat+1500);
+  await hap("KUADRI_OFF",  "3/4 Fik kuadrin...",   1500);
+  await hap("LOCK",        "4/4 Kyç dyert...",     1200);
   showFeedback("✅ Mbyllja totale përfundoi");
   buzz([30,60,30]);
  }catch(e){
@@ -1757,10 +1750,10 @@ async function mbylljeHapPasHapi(){
 }
 
 /* =========================================================================
-   SIGURIA E XHAMAVE DHE TAVANIT
+   SIGURIA E XHAMAVE
    Të njëjtin konfirmim si MBYLLJA TOTALE. Arsyeja është fizike:
-   këto dy komanda lëvizin motorë realë. Nëse dikush ka dorën te xhami,
-   ose ka diçka mbi tavan, një prekje e rastësishme në xhep bën dëm.
+   kjo komandë lëviz motorë realë. Nëse dikush ka dorën te xhami,
+   një prekje e rastësishme në xhep bën dëm.
    Nuk ndryshon ASGJË te komandat — vetëm shtohet pyetja para dërgimit.
    ========================================================================= */
 function xhamatSiguri(){
@@ -1771,11 +1764,6 @@ function xhamatSiguri(){
  sendCommand("WINDOWS");
 }
 
-function tavaniSiguri(){
- if(!confirm("A je i sigurt që do të lëvizësh TAVANIN?\n\n"+
-   "Sigurohu që nuk ka gjë mbi tavan dhe askush nuk ka duart aty."))return;
- sendCommand("SUNROOF");
-}
 
 function toggleMenyraMT(){
  const v=localStorage.getItem("mtHapPasHapi")==="1"?"0":"1";
@@ -3446,7 +3434,7 @@ window.addEventListener("load",()=>{
    ========================================================================= */
 (function(){
  const MODEL_URL="./chevrolet_aveo_sonic.glb";
- let scene,camera,renderer,controls,carModel,sunroofMesh,raycaster,pointer,initialized=false,downPos=null;
+ let scene,camera,renderer,controls,carModel,raycaster,pointer,initialized=false,downPos=null;
  const canvas=document.getElementById("canvas"),viewer=document.getElementById("viewer"),loading=document.getElementById("loading");
 
  /* "active" = e kuqe apo jo (vjen nga e kyçura / e shkyçura)
@@ -3530,7 +3518,6 @@ window.setCarPartState=function(part,active,open){
  }
  function partName(obj){
   let s="";while(obj&&obj!==scene){s+=" "+(obj.name||"").toLowerCase();obj=obj.parent}
-  if(s.includes("upper")||s.includes("roof")||s.includes("sunroof")||s.includes("panoram")||s.includes("tavan"))return"sunroof";
   if(s.includes("door")||s.includes("dyr")||s.includes("porta")||s.includes("detach_door"))return"door";
   if(s.includes("hood")||s.includes("bonnet")||s.includes("kapot"))return"engine";
   if(s.includes("light"))return null;                    /* dritat: pa veprim */
@@ -3546,11 +3533,6 @@ window.setCarPartState=function(part,active,open){
    flashMesh(mesh);
    if(isEngineRunning){sendCommand("STOP");setTimeout(()=>sendCommand("LOCK"),500);showFeedback("🛑 Motorri u fik & Dyert u kyçën!")}
    else{sendCommand("TRIP_MODE");showFeedback("🚀 Trip Mode u aktivizua!")}
-  }else if(part==="sunroof"){
-   if(userRole==="guest"){showFeedback("⛔ Nuk keni akses për tavanin");return}
-   if(!confirm("A je i sigurt që do të lëvizësh TAVANIN?\n\n"+
-     "Sigurohu që nuk ka gjë mbi tavan dhe askush nuk ka duart aty."))return;
-   flashMesh(mesh,8000);sendCommand("SUNROOF");showFeedback("🪟 Duke lëvizur tavanin...")
   }else if(part==="windows"){showFeedback("ℹ️ Përdor butonin XHAMAT në ekran")}
  }
  function tap(e){
@@ -3559,7 +3541,7 @@ window.setCarPartState=function(part,active,open){
   pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;
   raycaster.setFromCamera(pointer,camera);
   const hits=raycaster.intersectObject(carModel,true);if(!hits.length)return;
-  const hit=hits[0];if(hit.object===sunroofMesh)return trigger("sunroof",hit.object);
+  const hit=hits[0];
   const p=partName(hit.object);if(p)trigger(p,hit.object);else showFeedback("🤔 Pjesë e panjohur")
  }
  function resize(){if(!renderer)return;const w=Math.max(viewer.clientWidth,100),h=Math.max(viewer.clientHeight,100);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
@@ -3608,9 +3590,7 @@ window.setCarPartState=function(part,active,open){
    carModel.scale.setScalar(scale);
    carModel.position.x=-center.x*scale;carModel.position.z=-center.z*scale;carModel.position.y=-box.min.y*scale;
    scene.add(carModel);
-   const sg=new THREE.PlaneGeometry(size.x*.28,size.z*.20),sm=new THREE.MeshStandardMaterial({color:0x050505,roughness:.1,metalness:.8,side:THREE.DoubleSide});
-   sunroofMesh=new THREE.Mesh(sg,sm);sunroofMesh.rotation.x=-Math.PI/2;
-   sunroofMesh.position.set(center.x,box.max.y,center.z-size.z*.12);carModel.add(sunroofMesh);
+   /* Aveo Sonic nuk ka tavan — asnje plan i zi mbi makinë. */
 
    /* unaza ndriçuese nën makinë (si në dizajn) */
    const carH=size.y*scale,carL=Math.max(size.x,size.z)*scale;
@@ -3641,6 +3621,6 @@ window.setCarPartState=function(part,active,open){
  init();
 })();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fa9de728c0ed4f',t:'MTc5ODIzMDc2NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fa9de728c0ed4f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
