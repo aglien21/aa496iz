@@ -845,7 +845,7 @@ body.guest .gnote{display:block}
       <div class="row"><span>REAGIMI (TINGULL)</span><b class="green" onclick="toggleHaptics()" data-m="haptics">AKTIV</b></div>
       <div class="row"><span>ROLI</span><b data-m="role">--</b></div>
       <div class="row"><span>ORA</span><b data-m="clock">--:--:--</b></div>
-      <div class="row"><span>MQTT</span><b data-m="online">--</b></div>
+      <div class="row"><span>MAKINA (MQTT)</span><b data-m="online">--</b></div>
     </div>
 
     <div class="card">
@@ -1160,7 +1160,7 @@ const MQTT_PORT=8884;                 /* WSS për shfletuesin */
 
 const mqttClient=new Paho.Client(MQTT_HOST,MQTT_PORT,"/mqtt","App_"+Math.random().toString(16).slice(2,8));
 
-let carTimer,isMqttConnected=false,isEngineRunning=false,userRole="guest";
+let carTimer,carLastMsgAt=0,carOnline=false,isMqttConnected=false,isEngineRunning=false,userRole="guest";
 let isDoorsOpen=false,isKeyActive=false,carKm=0,isAcOn=false;
 /* Dera REALE sipas sensorit (fusha "do" nga ESP-ja).
    Ndryshe nga isDoorsOpen (që do të thotë vetëm "e shkyçur"), kjo tregon
@@ -1695,10 +1695,11 @@ function closeDrawer(){document.getElementById("drawer").classList.remove("on");
 /* =========================================================================
    4) KOMANDAT — IDENTIKE
    ========================================================================= */
-function showFeedback(t){
+function showFeedback(t,dur){
  const e=document.getElementById("feedback");
  e.textContent=t;e.classList.add("show");
- clearTimeout(showFeedback.t);showFeedback.t=setTimeout(()=>e.classList.remove("show"),1800)
+ clearTimeout(showFeedback.t);
+ showFeedback.t=setTimeout(()=>e.classList.remove("show"),dur||1800)
 }
 function toggleKey(){sendCommand(isKeyActive?"KEY_OFF":"KEY_ON")}
 
@@ -1728,7 +1729,7 @@ async function mbylljeHapPasHapi(){
  const b=document.getElementById("btn-allclose");
  const prit=ms=>new Promise(r=>setTimeout(r,ms));
  const hap=(cmd,txt,ms)=>{
-  sendCommand(cmd);
+  if(!sendCommand(cmd))throw new Error("offline");   /* pa lidhje -> ndalet */
   showFeedback(txt);
   if(b)b.querySelector(".lbl").textContent=txt;
   return prit(ms);
@@ -1761,7 +1762,7 @@ function xhamatSiguri(){
  if(!confirm("A je i sigurt që do të mbyllësh XHAMAT?\n\n"+
    "Motorët do të punojnë "+(t/1000).toFixed(1)+" sekonda.\n"+
    "Sigurohu që askush nuk ka duart te xhamat."))return;
- sendCommand("WINDOWS");
+ if(!sendCommand("WINDOWS"))return;
 }
 
 
@@ -2383,7 +2384,19 @@ function syncMenyraMT(){
 }
 function sendCommand(cmd){
  if(!topicCmd){showFeedback("⚠️ Cilësimet MQTT s'u ngarkuan");return false}
- if(!isMqttConnected){initMQTT();alert("Nuk ka lidhje me makinën.\nDuke u rilidhur...");return false}
+ if(!isMqttConnected){
+  initMQTT();
+  showFeedback("⚠️ Nuk je i lidhur me makinën — po rilidhem…",3500);
+  return false
+ }
+ /* MAKINA NUK PERGJIGJET: nuk e shtirem sikur po ekzekutohet komanda.
+    Deri tani app-i shfaqte "Duke shkyçur dyert" edhe pa pllake te ndezur,
+    sepse kontrollohej vetem lidhja e telefonit me brokerin.              */
+ if(!makinaOnline()){
+  if(mqttClient&&mqttClient.isConnected&&mqttClient.isConnected())pingCar(false);
+  showFeedback("⚠️ Makina nuk përgjigjet — nuk je i lidhur akoma",3500);
+  return false
+ }
  try{
   const m=new Paho.Message(cmd);m.destinationName=topicCmd;m.qos=1;mqttClient.send(m);
   return true;
@@ -2404,11 +2417,14 @@ function fabRefresh(){
  initWeather();
  if(window.__resize3D)window.__resize3D();
 }
+function makinaOnline(){
+ return carOnline && carLastMsgAt>0 && (Date.now()-carLastMsgAt)<=CAR_HESHTJE_MS;
+}
 function setOnline(ok){
+ carOnline=!!ok;
+ if(ok)carLastMsgAt=Date.now();
  const o=document.getElementById("val-online");
  o.textContent=ok?"AVEO ONLINE":"AVEO OFFLINE";o.className="v "+(ok?"green":"red");
- const m=document.getElementById("mqtt");m.textContent=ok?"OK":"ERR";m.className=ok?"green":"red";
- document.getElementById("mqttDot").className=ok?"dot on":"dot";
  mirror("online",ok?"ONLINE":"OFFLINE",ok?"green":"red");
  const g=document.getElementById("val-gps");
  if(!g.dataset.live){g.textContent=ok?"AKTIV":"JO AKTIV";g.className="v "+(ok?"green":"red");mirror("gps",ok?"AKTIV":"JO AKTIV",ok?"green":"red")}
@@ -2419,6 +2435,18 @@ function setOnline(ok){
  if(!ok){s.dataset.live="";s.textContent="--";s.className="v";mirror("signal","--")}
  else if(!s.dataset.live){s.textContent="...";s.className="v";mirror("signal","...")}
 }
+/* RRESHTI "MQTT" = lidhja e TELEFONIT me brokerin. Kjo NUK do te thote qe
+   makina eshte online: brokeri publik pergjigjet gjithmone, edhe kur pllaka
+   s'eshte e ndezur. Prandaj ndahen dy gjendje:
+     setBroker() = telefoni ka lidhje me brokerin
+     setOnline() = MAKINA ka dhene shenjale (ka ardhur nje status)
+   Makina quhet offline nese s'vjen asnje status per CAR_HESHTJE_MS.
+   ESP32-ja dergon status te pakten cdo 120 s (shih loop: lastStatusSend). */
+const CAR_HESHTJE_MS=150000;
+function setBroker(ok){
+ const m=document.getElementById("mqtt");if(m){m.textContent=ok?"OK":"ERR";m.className=ok?"green":"red"}
+ const d=document.getElementById("mqttDot");if(d)d.className=ok?"dot on":"dot";
+}
 let mqttBusy=false,retryDelay=2000;
 function initMQTT(){
  if(isMqttConnected||mqttBusy)return;
@@ -2428,18 +2456,22 @@ function initMQTT(){
   mqttClient.connect({useSSL:true,reconnect:true,timeout:12,keepAliveInterval:20,cleanSession:true,
    onSuccess:()=>{
     mqttBusy=false;retryDelay=2000;
-    isMqttConnected=true;mqttClient.subscribe(topicStatus);setOnline(true);pingCar(false)
+    isMqttConnected=true;mqttClient.subscribe(topicStatus);setBroker(true);
+    /* NUK e shpallim makinen online vetem se u lidh telefoni: presim nje
+       status. Nese makina punon, pergjigjet menjehere ndaj REFRESH.      */
+    if(Date.now()-carLastMsgAt>CAR_HESHTJE_MS)setOnline(false);
+    pingCar(false)
    },
    onFailure:(e)=>{
     console.warn("MQTT:",e&&e.errorMessage);
-    mqttBusy=false;isMqttConnected=false;setOnline(false);
+    mqttBusy=false;isMqttConnected=false;setOnline(false);setBroker(false);
     setTimeout(initMQTT,retryDelay);
     retryDelay=Math.min(retryDelay*1.6,20000);   /* prapavijë në rritje */
    }})
- }catch(e){mqttBusy=false;setOnline(false);setTimeout(initMQTT,retryDelay)}
+ }catch(e){mqttBusy=false;setOnline(false);setBroker(false);setTimeout(initMQTT,retryDelay)}
 }
 mqttClient.onConnectionLost=r=>{
- isMqttConnected=false;mqttBusy=false;setOnline(false);
+ isMqttConnected=false;mqttBusy=false;setOnline(false);setBroker(false);
  if(!r||r.errorCode!==0)setTimeout(initMQTT,1200);
 };
 
@@ -2453,10 +2485,13 @@ setInterval(()=>{
  if(!topicCmd)return;              /* topikët ende s'janë ngarkuar */
  const live=mqttClient.isConnected&&mqttClient.isConnected();
  if(!live){
-  if(isMqttConnected){isMqttConnected=false;setOnline(false)}
+  if(isMqttConnected){isMqttConnected=false;setOnline(false);setBroker(false)}
   initMQTT();
  }else{
-  if(!isMqttConnected){isMqttConnected=true;setOnline(true)}
+  if(!isMqttConnected){isMqttConnected=true;setBroker(true)}
+  /* Makina quhet online VETEM kur vjen status. Nese s'vjen gje per
+     CAR_HESHTJE_MS (ESP32 dergon te pakten cdo 120 s), e shpallim offline. */
+  if(carLastMsgAt>0 && Date.now()-carLastMsgAt>CAR_HESHTJE_MS)setOnline(false);
   pingCar(false);          /* mban gjallë edhe rrjedhën e statusit */
  }
 },15000);
@@ -2498,10 +2533,11 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
 });
 window.addEventListener("online",()=>{retryDelay=2000;initMQTT()});
-window.addEventListener("offline",()=>{isMqttConnected=false;setOnline(false)});
+window.addEventListener("offline",()=>{isMqttConnected=false;setOnline(false);setBroker(false)});
 
 mqttClient.onMessageArrived=msg=>{
- clearTimeout(carTimer);setOnline(true);
+ clearTimeout(carTimer);carLastMsgAt=Date.now();setOnline(true);
+ carTimer=setTimeout(()=>{if(Date.now()-carLastMsgAt>=CAR_HESHTJE_MS-1000)setOnline(false)},CAR_HESHTJE_MS);
  try{
   const d=JSON.parse(msg.payloadString);
 
@@ -3527,12 +3563,12 @@ window.setCarPartState=function(part,active,open){
  function trigger(part,mesh){
   if(part==="door"){
    flashMesh(mesh);
-   if(!isDoorsOpen){sendCommand("UNLOCK");showFeedback("🔓 Duke shkyçur dyert")}
-   else{sendCommand("LOCK");showFeedback("🔒 Duke mbyllur dyert")}
+   if(!isDoorsOpen){if(sendCommand("UNLOCK"))showFeedback("🔓 Duke shkyçur dyert")}
+   else{if(sendCommand("LOCK"))showFeedback("🔒 Duke mbyllur dyert")}
   }else if(part==="engine"){
    flashMesh(mesh);
-   if(isEngineRunning){sendCommand("STOP");setTimeout(()=>sendCommand("LOCK"),500);showFeedback("🛑 Motorri u fik & Dyert u kyçën!")}
-   else{sendCommand("TRIP_MODE");showFeedback("🚀 Trip Mode u aktivizua!")}
+   if(isEngineRunning){if(sendCommand("STOP")){setTimeout(()=>sendCommand("LOCK"),500);showFeedback("🛑 Motorri u fik & Dyert u kyçën!")}}
+   else{if(sendCommand("TRIP_MODE"))showFeedback("🚀 Trip Mode u aktivizua!")}
   }else if(part==="windows"){showFeedback("ℹ️ Përdor butonin XHAMAT në ekran")}
  }
  function tap(e){
@@ -3621,6 +3657,6 @@ window.setCarPartState=function(part,active,open){
  init();
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fa9de728c0ed4f',t:'MTc5ODIzMDc2NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fa9de728c0ed4f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fada22dc45edcf',t:'MTc5ODIzMzIzMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fada22dc45edcf',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
