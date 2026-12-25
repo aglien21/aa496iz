@@ -1,0 +1,3646 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aveo Remote">
+<meta name="theme-color" content="#05070b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>AVEO DIGITAL REMOTE</title>
+
+<!-- IKONA E APLIKACIONIT (homescreen) -->
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="apple-touch-icon" sizes="180x180" href="logo.png">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="shortcut icon" href="logo.png">
+<link rel="manifest" href="manifest.json">
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.1.0/paho-mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<style>
+:root{
+  --accent:#22c6ff; --accent2:#0a84ff;
+  --danger:#ff3b30; --success:#32d74b; --orange:#ff9f0a;
+  --purple:#bf5af2; --pink:#ff5ea8; --blue:#32ade6;
+  --bg:#05070b; --panel:#0e1319; --panel2:#121821;
+  --stroke:rgba(255,255,255,.07); --stroke2:rgba(255,255,255,.045);
+  --text:#fff; --sub:#8a94a6; --sub2:#5d6779;
+  --r:16px; --gap:8px; --navh:56px;
+}
+body.light{
+  --bg:#eef1f6; --panel:#fff; --panel2:#f7f9fc;
+  --stroke:rgba(10,30,60,.10); --stroke2:rgba(10,30,60,.07);
+  --text:#0b1725; --sub:#5d6b7f; --sub2:#8a97a8; --accent:#0a84ff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* Trupi ngjitet te viewport-i: pa scroll dokumenti, iOS nuk ka ç'të rikthejë.
+   Kjo heq zhvendosjen e prekjes në modalitetin standalone (homescreen). */
+html{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg)}
+body{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;
+  margin:0;padding:0;overflow:hidden;background:var(--bg);
+  overscroll-behavior:none;-webkit-overflow-scrolling:auto}
+body{color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer}
+svg{display:block}
+.ico{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ico-sm{width:13px;height:13px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ico-lg{width:clamp(17px,2.7vh,22px);height:clamp(17px,2.7vh,22px);stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* ============ SHELL ============ */
+#app{
+  position:fixed;inset:0;bottom:calc(var(--navh) + env(safe-area-inset-bottom));
+  max-width:560px;margin:0 auto;
+  padding:calc(6px + env(safe-area-inset-top)) 10px 4px;
+  display:flex;flex-direction:column;gap:var(--gap);overflow:hidden;
+}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column}
+.view{display:none;flex-direction:column;gap:var(--gap);min-height:0}
+.view.active{display:flex}
+.view.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:60px}
+#view-kontrolli{flex:1;overflow:hidden}
+
+/* ============ GREETING ============ */
+.greet{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:0 2px}
+.greet .g1{font-size:11px;font-weight:800;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.greet .g1 b{color:var(--accent)}
+.greet .g2{font-size:8px;font-weight:800;letter-spacing:.7px;padding:3px 8px;border-radius:20px;white-space:nowrap;
+  background:rgba(34,198,255,.13);color:var(--accent)}
+.greet .g2.adm{background:rgba(191,90,242,.15);color:var(--purple)}
+
+/* ============ HEADER ============ */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.iconbtn{width:40px;height:34px;border-radius:11px;border:1px solid var(--stroke);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center}
+.iconbtn:active{transform:scale(.94)}
+.brand{flex:1;text-align:center;font-size:clamp(15px,4.4vw,19px);font-weight:800;font-style:italic;white-space:nowrap}
+.brand i{color:var(--accent);font-style:italic}
+.themepill{display:flex;align-items:center;gap:2px;padding:3px;border-radius:20px;border:1px solid var(--stroke);background:var(--panel)}
+.themepill .tp{width:28px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--sub);border:0;background:transparent}
+.themepill .tp.on{background:var(--accent2);color:#fff;box-shadow:0 0 12px rgba(10,132,255,.45)}
+
+/* ============ CHIPS ============ */
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}
+.chip{background:var(--panel);border:1px solid var(--stroke);border-radius:12px;padding:6px 3px;text-align:center;overflow:hidden}
+.chip .lab{display:flex;align-items:center;justify-content:center;gap:3px;font-size:8px;font-weight:800;letter-spacing:.5px;color:var(--sub);white-space:nowrap}
+.chip .v{margin-top:2px;font-size:clamp(10px,2.9vw,12.5px);font-weight:800;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--orange);box-shadow:0 0 8px currentColor;flex:none}
+.dot.on{background:var(--success)}
+
+/* ============ CARDS ============ */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);flex:none}
+.card{background:var(--panel);border:1px solid var(--stroke);border-radius:var(--r);padding:9px 11px}
+.card .title{font-size:10px;font-weight:800;letter-spacing:1.2px;color:var(--accent);margin-bottom:5px}
+.card.center .title{text-align:center}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0;font-size:10px;font-weight:700;letter-spacing:.3px;color:var(--sub)}
+.row + .row{border-top:1px solid var(--stroke2)}
+.row b{font-size:10.5px;font-weight:800;color:var(--text);text-align:right}
+.green{color:var(--success)!important}.red{color:var(--danger)!important}
+.orange{color:var(--orange)!important}.purple{color:var(--purple)!important}
+.gray{color:var(--sub)!important}.accent{color:var(--accent)!important}
+
+/* ============ WEATHER ============ */
+.wtop{display:flex;align-items:center;justify-content:center;gap:8px}
+.wtop .t{font-size:clamp(22px,6vw,30px);font-weight:800;line-height:1}
+.wtop .t sup{font-size:.45em;font-weight:800;vertical-align:super}
+.wdesc{text-align:center;font-size:9px;font-weight:700;letter-spacing:.4px;color:var(--sub);margin-top:4px}
+.wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:7px}
+.wcell{text-align:center}
+.wcell .i{display:flex;justify-content:center;margin-bottom:2px}
+.wcell .v{font-size:11.5px;font-weight:800}
+.wcell .k{font-size:7px;font-weight:800;letter-spacing:.6px;color:var(--sub2)}
+
+/* ============ 3D ============ */
+.viewer{position:relative;flex:1;min-height:170px;border-radius:var(--r);overflow:hidden;border:1px solid var(--stroke);
+  background:radial-gradient(ellipse at 50% 62%,rgba(34,198,255,.14),transparent 60%),#000;touch-action:none}
+body.light .viewer{background:radial-gradient(ellipse at 50% 62%,rgba(10,132,255,.14),transparent 60%),#0b1018}
+#canvas{width:100%;height:100%;display:block}
+.badge360{position:absolute;top:9px;left:9px;z-index:4;width:42px;height:42px;border-radius:50%;
+  /* pa backdrop-filter: sfondi behet me i erret dhe efekti duket njesoj,
+     por pa krijuar shtrese GPU qe turbullon tekstin perreth ne iOS. */
+  border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.55);
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
+.hint{position:absolute;top:11px;left:50%;transform:translateX(-50%);z-index:4;font-size:8px;font-weight:700;
+  color:rgba(255,255,255,.6);background:rgba(0,0,0,.4);padding:4px 9px;border-radius:20px;white-space:nowrap;pointer-events:none}
+.dots{position:absolute;left:0;right:0;bottom:9px;z-index:4;display:flex;justify-content:center;gap:5px}
+.dots b{width:6px;height:6px;border-radius:4px;background:rgba(255,255,255,.28);transition:.25s;border:0;padding:0}
+.dots b.on{width:18px;background:var(--accent)}
+.credits3d{position:absolute;right:8px;bottom:7px;z-index:4;font-size:8px;letter-spacing:.4px;color:rgba(255,255,255,.45);pointer-events:none}
+#feedback{position:absolute;top:60px;left:50%;transform:translateX(-50%) translateY(-6px);z-index:6;
+  background:rgba(6,10,16,.9);border:1px solid var(--accent);color:#fff;padding:6px 12px;border-radius:11px;
+  font-size:10px;font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;transition:.22s}
+#feedback.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#loading{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;text-align:center;
+  background:rgba(0,0,0,.35);font-size:9px;font-weight:700;color:var(--sub);padding:10px}
+.spin{width:20px;height:20px;margin:0 auto 6px;border:2px solid rgba(34,198,255,.18);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ============ MODAL (regjistrimi i servisit) ============ */
+#mScrim{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.66);backdrop-filter:blur(3px);
+  display:none;align-items:flex-end;justify-content:center;padding:0}
+#mScrim.on{display:flex}
+#modal{width:min(520px,100%);max-height:88vh;overflow-y:auto;background:var(--panel);
+  border:1px solid var(--stroke);border-radius:22px 22px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+  animation:mup .26s cubic-bezier(.3,.85,.35,1)}
+@keyframes mup{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+#modal h4{margin:0 0 3px;font-size:15px;font-weight:800;letter-spacing:.4px}
+#modal .msub{font-size:9.5px;font-weight:700;color:var(--sub2);letter-spacing:.4px;margin-bottom:13px}
+.fld{margin-bottom:10px}
+.fld label{display:block;font-size:9px;font-weight:800;letter-spacing:.9px;color:var(--accent);margin-bottom:5px}
+.fld input,.fld select,.fld textarea{width:100%;background:var(--panel2);border:1px solid var(--stroke);
+  border-radius:12px;color:var(--text);font-family:inherit;font-size:13px;font-weight:700;padding:12px 12px;
+  appearance:none;-webkit-appearance:none}
+.fld select{padding-right:30px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a94a6' stroke-width='3' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>");
+  background-repeat:no-repeat;background-position:right 11px center}
+.fld textarea{resize:none;height:62px;font-size:12px}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--accent)}
+.fld .hint2{font-size:9px;font-weight:700;color:var(--sub2);margin-top:4px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.mact{display:grid;grid-template-columns:1fr 1.35fr;gap:9px;margin-top:14px}
+.mbtn{border:1px solid var(--stroke);background:var(--panel2);color:var(--text);border-radius:14px;
+  padding:14px 8px;font-size:12px;font-weight:800;letter-spacing:.5px}
+.mbtn.go{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.mbtn:active{transform:scale(.97)}
+.msync{display:flex;align-items:center;gap:8px;background:rgba(34,198,255,.08);border:1px solid rgba(34,198,255,.22);
+  border-radius:12px;padding:9px 11px;font-size:9.5px;font-weight:700;color:var(--sub);line-height:1.35;margin-bottom:11px}
+.msync b{color:var(--accent)}
+
+/* ============ MODAL: BEACON-ET ============ */
+#bScrim{position:fixed;inset:0;z-index:160;background:rgba(0,0,0,.66);backdrop-filter:blur(3px);
+  display:none;align-items:flex-end;justify-content:center}
+#bScrim.on{display:flex}
+#bModal{width:min(520px,100%);max-height:88vh;overflow-y:auto;background:var(--panel);
+  border:1px solid var(--stroke);border-radius:22px 22px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+  animation:mup .26s cubic-bezier(.3,.85,.35,1)}
+#bModal h4{margin:0 0 3px;font-size:15px;font-weight:800;letter-spacing:.4px}
+#bModal .msub{font-size:9.5px;font-weight:700;color:var(--sub2);letter-spacing:.4px;margin-bottom:13px}
+.brow{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--stroke);
+  border-radius:14px;padding:11px 12px;margin-bottom:8px}
+.brow:active{transform:scale(.985)}
+.brow .bn{width:26px;height:26px;flex:none;border-radius:50%;background:rgba(34,198,255,.14);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.brow .bi{flex:1;min-width:0}
+.brow .bt{font-size:12px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow .bs{font-size:9px;font-weight:700;color:var(--sub2);margin-top:2px;font-family:ui-monospace,monospace}
+.brow .bx{flex:none;border:0;background:rgba(255,59,48,.14);color:var(--danger);border-radius:10px;
+  padding:8px 11px;font-size:10px;font-weight:800}
+.brow.free .bn{background:rgba(255,255,255,.06);color:var(--sub2)}
+.brow.free .bt{color:var(--sub2);font-weight:700}
+/* ---- MODALI I PERDORUESVE (ripërdor stilet .brow) ---- */
+#uScrim{position:fixed;inset:0;z-index:161;background:rgba(0,0,0,.66);backdrop-filter:blur(3px);
+  display:none;align-items:flex-end;justify-content:center}
+#uScrim.on{display:flex}
+#uModal{width:min(520px,100%);max-height:88vh;overflow-y:auto;background:var(--panel);
+  border:1px solid var(--stroke);border-radius:22px 22px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+  animation:mup .26s cubic-bezier(.3,.85,.35,1)}
+#uModal h4{margin:0 0 3px;font-size:15px;font-weight:800;letter-spacing:.4px}
+#uModal .msub{font-size:9.5px;font-weight:700;color:var(--sub2);letter-spacing:.4px;margin-bottom:13px}
+.usec{font-size:9px;font-weight:800;color:var(--sub2);letter-spacing:.6px;
+  margin:14px 0 7px;padding-left:2px}
+.usec:first-child{margin-top:0}
+.brow .bx.ok{background:rgba(48,209,88,.16);color:var(--success)}
+.brow .bx.warn{background:rgba(255,159,10,.16);color:var(--orange)}
+.brow.blk{opacity:.55}
+.brow.blk .bt{text-decoration:line-through}
+.utag{flex:none;font-size:8.5px;font-weight:800;padding:3px 7px;border-radius:7px;letter-spacing:.3px}
+.utag.adm{background:rgba(34,198,255,.16);color:var(--accent)}
+.utag.gst{background:rgba(255,255,255,.07);color:var(--sub2)}
+.utag.blo{background:rgba(255,59,48,.16);color:var(--danger)}
+.uempty{text-align:center;padding:18px 10px;color:var(--sub2);font-size:10.5px;font-weight:700}
+.bsig{flex:none;font-size:10px;font-weight:800;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.06)}
+.bsig.s3{background:rgba(48,209,88,.16);color:var(--success)}
+.bsig.s2{background:rgba(255,159,10,.16);color:var(--orange)}
+.bsig.s1{background:rgba(255,255,255,.07);color:var(--sub2)}
+.bwait{text-align:center;padding:26px 10px;color:var(--sub)}
+.bwait .spin{width:26px;height:26px;margin:0 auto 10px}
+.bwait .t{font-size:12px;font-weight:800;color:var(--text)}
+.bwait .s{font-size:9.5px;font-weight:700;color:var(--sub2);margin-top:4px}
+
+/* ============ REAGIMI NË PREKJE ============ */
+/* .press vendoset me JS sapo gishti prek — ndihet menjëherë, pa vonesë */
+/* pa will-change: ai krijon shtresa GPU dhe në iOS zhvendos zonat e prekjes */
+.btn,.mini,.iconbtn,.ditem,.mbtn,.nav,.tab,.themepill,.dots b{
+  transition:transform .11s cubic-bezier(.3,.8,.3,1),
+             background-color .13s ease,
+             border-color .13s ease,
+             filter .13s ease}
+
+.btn.press{transform:scale(.955);filter:brightness(1.32);border-color:rgba(255,255,255,.20)}
+.mini.press{transform:scale(.87);filter:brightness(1.45);border-color:currentColor}
+.iconbtn.press{transform:scale(.9);filter:brightness(1.4);border-color:var(--accent)}
+.ditem.press{transform:scale(.975);filter:brightness(1.35)}
+.mbtn.press{transform:scale(.955);filter:brightness(1.3)}
+.nav.press{transform:scale(.9);filter:brightness(1.45)}
+.tab.press{transform:scale(.94);filter:brightness(1.35)}
+.themepill.press{transform:scale(.94)}
+.dots b.press{transform:scaleY(1.7)}
+.item.press{filter:brightness(1.12)}
+
+/* valë e lehtë drite që del nga pika e prekjes */
+/* 1) VALA E PREKJES — merr ngjyrën e butonit (currentColor), jo të bardhë.
+      Kështu butoni i kuq jep valë të kuqe, jeshili valë jeshile. */
+.rp{position:absolute;border-radius:50%;pointer-events:none;z-index:2;color:inherit;
+  background:radial-gradient(circle,currentColor 0%,rgba(255,255,255,.22) 35%,rgba(255,255,255,0) 70%);
+  opacity:.55;
+  transform:translate(-50%,-50%) scale(0);animation:rip .52s cubic-bezier(.22,.7,.3,1) forwards}
+@keyframes rip{60%{opacity:.28}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+
+/* 2) SHKËLQIMI I KUFIRIT kur shtypet — ndizet shpejt, shuhet butë */
+.btn.press,.mbtn.press,.mini.press,.iconbtn.press{
+  border-color:currentColor!important;
+  box-shadow:0 0 0 1px currentColor,0 0 18px -2px currentColor,
+             inset 0 2px 6px rgba(0,0,0,.30)!important;
+  animation:flashEdge .38s ease-out}
+@keyframes flashEdge{
+  0%  {filter:brightness(1.5)}
+  40% {filter:brightness(1.15)}
+  100%{filter:brightness(1)}
+}
+.btn,.mini,.iconbtn,.ditem,.mbtn,.nav,.tab{position:relative;overflow:hidden}
+/* butonat me menu rrëshqitëse nuk duhet ta presin përmbajtjen */
+.themepill{position:relative}
+
+@media(prefers-reduced-motion:reduce){
+  .btn,.mini,.iconbtn,.ditem,.mbtn,.nav,.tab{transition:none}
+  .rp{display:none}
+}
+/* asnjë animacion/valë brenda faqes së hyrjes */
+#elogin .rp{display:none}
+
+/* ============ ALARMI I SERVISIT (orët totale) ============ */
+@keyframes pulsServis{
+  0%,100%{opacity:1;text-shadow:0 0 0 rgba(255,59,48,0)}
+  50%{opacity:.55;text-shadow:0 0 10px rgba(255,59,48,.85)}
+}
+[data-m="total"].servis{
+  color:var(--danger)!important;
+  font-weight:900;
+  animation:pulsServis 1.25s ease-in-out infinite;
+}
+/* shenja paralajmeruese pas numrit */
+[data-m="total"].servis::after{content:" ⚠";font-size:.9em}
+/* karta ku ndodhet totali merr nje buze te lehte te kuqe */
+.card.servisAlarm{border-color:rgba(255,59,48,.55);
+  box-shadow:0 0 0 1px rgba(255,59,48,.18) inset}
+@media(prefers-reduced-motion:reduce){
+  [data-m="total"].servis{animation:none}
+}
+
+/* ============ RIFRESKO te NAV ============ */
+#navRefresh.spin2 svg{animation:sp .8s linear}
+#navRefresh{color:var(--sub2)}
+#navRefresh.spin2{color:var(--accent)}
+
+/* ============ BUTTONS ============ */
+/* 8 butona ne 4 kolona x 2 rreshta — me kompakt, i le hapesire 3D-se */
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}
+/* Butonat: shtresë e lehtë me thellësi + shkëlqim në ngjyrën e vet.
+   Efekti i prekjes është "shtypje" e vërtetë — buton që zhytet, jo vetëm
+   që zvogëlohet. Ngjyra ndriçon anën e sipërme, si dritë që bie mbi të. */
+.btn{position:relative;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,0) 55%),var(--panel);
+  border:1px solid var(--stroke);border-radius:16px;color:var(--text);
+  padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  height:clamp(50px,7.2vh,62px);
+  box-shadow:0 2px 6px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.05);
+  transition:transform .1s cubic-bezier(.2,.8,.3,1),box-shadow .1s,border-color .15s}
+.btn:active{transform:translateY(1.5px) scale(.975);
+  box-shadow:0 1px 2px rgba(0,0,0,.35),inset 0 2px 5px rgba(0,0,0,.28)}
+.btn .lbl{font-size:clamp(7.5px,2.1vw,9px);font-weight:800;letter-spacing:.1px;text-align:center;line-height:1.05}
+.btn .sub{font-size:8.5px;font-weight:700;opacity:.85;line-height:1}
+
+/* Vija e hollë ndriçuese lart — merr ngjyrën e butonit */
+.btn::before{content:"";position:absolute;top:0;left:22%;right:22%;height:1.5px;
+  background:currentColor;opacity:.5;border-radius:0 0 3px 3px}
+
+.btn.bgreen{color:var(--success)}.btn.bred{color:var(--danger)}.btn.borange{color:var(--orange)}
+.btn.bblue{color:var(--blue)}.btn.bpurple{color:var(--purple)}.btn.bpink{color:var(--pink)}.btn.bgray{color:var(--sub)}
+
+/* Shkëlqim i butë në ngjyrën e vet — i dukshëm por jo i bezdisshëm */
+.btn.bgreen {border-color:rgba(48,209,88,.30); box-shadow:0 2px 6px rgba(0,0,0,.28),0 0 14px rgba(48,209,88,.10),inset 0 1px 0 rgba(255,255,255,.05)}
+.btn.bred   {border-color:rgba(255,59,48,.30); box-shadow:0 2px 6px rgba(0,0,0,.28),0 0 14px rgba(255,59,48,.10),inset 0 1px 0 rgba(255,255,255,.05)}
+.btn.borange{border-color:rgba(255,159,10,.30);box-shadow:0 2px 6px rgba(0,0,0,.28),0 0 14px rgba(255,159,10,.10),inset 0 1px 0 rgba(255,255,255,.05)}
+.btn.bblue  {border-color:rgba(10,132,255,.30);box-shadow:0 2px 6px rgba(0,0,0,.28),0 0 14px rgba(10,132,255,.10),inset 0 1px 0 rgba(255,255,255,.05)}
+.btn.bpurple{border-color:rgba(191,90,242,.30);box-shadow:0 2px 6px rgba(0,0,0,.28),0 0 14px rgba(191,90,242,.10),inset 0 1px 0 rgba(255,255,255,.05)}
+body.light .btn{box-shadow:0 1px 4px rgba(10,30,60,.10),inset 0 1px 0 rgba(255,255,255,.6)}
+.rowbtns{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);flex:none}
+.wide{flex-direction:row;gap:7px;height:clamp(38px,5.4vh,48px);padding:6px 8px}
+.wide .lbl{font-size:clamp(8.5px,2.4vw,10.5px)}
+.btn.auto{height:auto;min-height:44px;padding:11px 8px}
+
+/* ============ NAV ============ */
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:space-around;
+  /* backdrop-filter u hoq: sfondi eshte 94% i errët, pra turbullimi nuk
+     shihej fare — por ne iOS/WebKit ai detyronte nje shtrese te vecante
+     GPU qe rasterizonte gjithe faqen dhe e turbullonte tekstin e vogel
+     (pershendetja lart). Ndaj Reduce Transparency e "rregullonte":
+     thjesht e caktivizonte kete efekt. Tani nuk nevojitet me.        */
+  background:rgba(8,11,16,.97);border-top:1px solid var(--stroke);
+  height:calc(var(--navh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+body.light #nav{background:rgba(255,255,255,.95)}
+.nav{flex:1;min-width:0;background:none;border:0;color:var(--sub2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 2px}
+.nav small{font-size:7.8px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+.nav.active{color:var(--accent)}
+
+/* ============ MODALITETI GUEST: vetëm makina 3D ============ */
+body.guest #view-kontrolli .actions,
+body.guest #view-kontrolli .rowbtns,
+body.guest #view-telemetria,
+body.guest #view-serviset,
+body.guest .nav[data-v="telemetria"],
+body.guest .nav[data-v="serviset"],
+body.guest .adminonly{display:none!important}
+body.guest #nav{justify-content:space-evenly}
+.gnote{display:none;flex:none;text-align:center;font-size:9.5px;font-weight:700;letter-spacing:.3px;
+  color:var(--sub);background:var(--panel);border:1px solid var(--stroke);border-radius:12px;padding:9px 10px}
+.gnote b{color:var(--accent)}
+body.guest .gnote{display:block}
+
+/* ============ TABS (Serviset) ============ */
+.tabs{display:flex;gap:5px;background:var(--panel);border:1px solid var(--stroke);border-radius:13px;padding:4px;flex:none}
+.tab{flex:1;border:0;background:transparent;color:var(--sub);font-size:10px;font-weight:800;letter-spacing:.5px;padding:8px 2px;border-radius:10px}
+.tab.on{background:var(--accent2);color:#fff}
+.pane{display:none;flex-direction:column;gap:var(--gap)}
+.pane.on{display:flex}
+
+/* ============ LISTS ============ */
+.item{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--stroke);border-radius:14px;padding:10px 12px}
+.item .txt{flex:1;min-width:0}
+.item .n{font-size:11.5px;font-weight:800;letter-spacing:.3px}
+.item .d{font-size:9px;font-weight:700;color:var(--sub);margin-top:2px}
+.item .act{display:flex;gap:6px}
+.mini{border:1px solid var(--stroke);background:var(--panel2);color:var(--text);border-radius:9px;
+  width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.mini:active{transform:scale(.93)}
+.tag{font-size:8px;font-weight:800;letter-spacing:.5px;padding:3px 7px;border-radius:20px;white-space:nowrap}
+.tag.ok{background:rgba(50,215,75,.14);color:var(--success)}
+.tag.warn{background:rgba(255,159,10,.14);color:var(--orange)}
+.tag.bad{background:rgba(255,59,48,.14);color:var(--danger)}
+.bar{height:4px;border-radius:3px;background:var(--stroke);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--success)}
+.bar i.warn{background:var(--orange)}.bar i.bad{background:var(--danger)}
+.empty{text-align:center;font-size:10px;font-weight:700;color:var(--sub2);padding:18px 8px}
+.monthbar{display:flex;align-items:center;gap:6px;background:var(--panel);
+  border:1px solid var(--stroke);border-radius:13px;padding:6px;flex:none}
+.monthbar .m{font-size:11.5px;font-weight:800;letter-spacing:.6px}
+.sel{flex:1;min-width:0;appearance:none;-webkit-appearance:none;border:1px solid var(--stroke);
+  background:var(--panel2);color:var(--text);border-radius:10px;padding:8px 26px 8px 10px;
+  font-size:11px;font-weight:800;letter-spacing:.4px;font-family:inherit;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a94a6' stroke-width='3' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>");
+  background-repeat:no-repeat;background-position:right 9px center}
+.sel:focus{outline:none;border-color:var(--accent)}
+.sel.yr{flex:0 0 86px}
+.hbar{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--stroke2)}
+.hbar .dd{width:52px;font-size:9.5px;font-weight:800;color:var(--sub)}
+.hbar .gb{flex:1;height:8px;border-radius:5px;background:var(--stroke);overflow:hidden}
+.hbar .gb i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+.hbar .hh{width:56px;text-align:right;font-size:9.5px;font-weight:800}
+
+/* ============ DRAWER ============ */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;opacity:0;pointer-events:none;transition:.25s}
+#scrim.on{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,82vw);z-index:95;background:var(--panel);
+  border-right:1px solid var(--stroke);padding:calc(18px + env(safe-area-inset-top)) 14px 18px;
+  transform:translateX(-102%);transition:transform .28s cubic-bezier(.3,.8,.3,1);
+  display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+#drawer.on{transform:none}
+#drawer h3{margin:0 0 3px;font-size:16px;font-weight:800;font-style:italic}
+#drawer h3 i{color:var(--accent);font-style:italic}
+.dline{font-size:9.5px;font-weight:700;color:var(--sub2);letter-spacing:.5px;margin-bottom:8px}
+.ditem{display:flex;align-items:center;gap:10px;padding:11px;border-radius:13px;background:var(--panel2);
+  border:1px solid var(--stroke2);color:var(--text);font-size:11.5px;font-weight:800;text-align:left;width:100%}
+.ditem span.val{margin-left:auto;font-size:10.5px;color:var(--sub);font-weight:700}
+
+/* ============ LOGIN ============ */
+/* inset:0 mbi një trup të fiksuar = gjithmonë saktësisht sa ekrani,
+   pa u mbështetur te 100vh apo te matje me JavaScript */
+
+/* ============ HYRJA ME EMAIL ============ */
+#toEmail{margin-top:12px;background:none;border:0;color:var(--accent);
+  font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.6px;padding:10px}
+/* Lartësia ndiqet nga visualViewport-i (--vvh). Në iOS standalone, kur hapet
+   tastiera, viewport-i i paraqitjes NUK zvogëlohet: pa këtë, fushat mbeten
+   të centruara në ekranin e plotë, pra fshihen POSHTË tastierës.
+   Me --vvh, ekrani i hyrjes zvogëlohet sa pjesa e dukshme dhe fushat rrinë
+   gjithmonë sipër saj.                                                     */
+#elogin{position:fixed;top:0;left:0;right:0;z-index:201;background:var(--bg);display:none;
+  height:var(--vvh,100%);
+  flex-direction:column;align-items:center;justify-content:center;
+  padding:14px 16px calc(16px + env(safe-area-inset-bottom));
+  overflow-y:auto;-webkit-overflow-scrolling:touch}
+#elogin.active{display:flex}
+/* Me tastierën hapur: pa centrim (do e shtynte përmbajtjen jashtë) dhe
+   koka zvogëlohet, që fushat të mbeten të dukshme edhe në ekrane të vegjël. */
+#elogin.kb{justify-content:flex-start;padding-top:6px}
+#elogin.kb .loginhead{flex:none;gap:3px}
+#elogin.kb #elogo{width:34px;height:34px;margin-bottom:0}
+#elogin.kb .loginbox h1{font-size:14px;margin-bottom:1px}
+#elogin.kb .loginbox p{font-size:8px}
+#elogin.kb .eform{margin-top:8px;gap:8px}
+#elogin.kb .efld input{padding:11px 12px;font-size:15px}  /* 15px: nën këtë iOS zmadhon vetë */
+#elogin.kb .ebtn{padding:11px 10px}
+#elogin.kb .ebtn.ghost{padding:6px}
+#elogin.kb .emsg{min-height:0}
+#elogo{width:70px;height:70px;object-fit:contain;margin:0 auto 10px;display:block}
+.eform{width:min(380px,100%);display:flex;flex-direction:column;gap:11px;margin-top:18px}
+.efld label{display:block;font-size:9px;font-weight:800;letter-spacing:.9px;
+  color:var(--accent);margin-bottom:5px}
+.efld input{width:100%;background:var(--panel2);border:1px solid var(--stroke);
+  border-radius:13px;color:var(--text);font-family:inherit;font-size:15px;font-weight:600;
+  padding:14px 13px;appearance:none;-webkit-appearance:none}
+.efld input:focus{outline:none;border-color:var(--accent)}
+.ehint{font-size:9px;font-weight:700;color:var(--sub2);margin-top:5px;line-height:1.35}
+.emsg{font-size:10.5px;font-weight:700;text-align:center;min-height:15px;line-height:1.4}
+.emsg.err{color:var(--danger)} .emsg.ok{color:var(--success)}
+.ebtn{border:1px solid var(--stroke);background:var(--panel2);color:var(--text);
+  border-radius:14px;padding:14px 10px;font-family:inherit;font-size:12px;font-weight:800;
+  letter-spacing:.5px;transition:transform .1s}
+.ebtn.go{background:var(--accent2);border-color:var(--accent2);color:#fff;font-size:13.5px}
+.ebtn.ghost{background:none;border:0;color:var(--sub);font-size:10.5px;padding:9px}
+.ebtn:active{transform:scale(.975)}
+.ebtn[disabled]{opacity:.55}
+.loginhead{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;min-height:0;gap:10px}
+.loginbox{width:min(300px,90vw);text-align:center}
+/* ---- LOGO ---- */
+#logoImg{max-width:min(190px,54vw);max-height:22vh;object-fit:contain;display:none}
+#logoFallback{display:flex;flex-direction:column;align-items:center;gap:9px}
+.logoRing{width:clamp(66px,17vw,86px);height:clamp(66px,17vw,86px);border-radius:50%;
+  border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 35%,rgba(34,198,255,.20),transparent 70%);
+  box-shadow:0 0 26px rgba(34,198,255,.28),inset 0 0 18px rgba(34,198,255,.12)}
+.logoRing span{font-size:clamp(23px,6vw,29px);font-weight:800;font-style:italic;color:var(--accent);letter-spacing:-.5px}
+.loginbox h1{font-size:clamp(17px,5vw,21px);font-weight:800;font-style:italic;margin:0 0 3px}
+.loginbox h1 i{color:var(--accent);font-style:italic}
+.loginbox p{font-size:9px;font-weight:700;letter-spacing:1.2px;color:var(--sub2);margin:0}
+@media(max-height:660px){
+  .logoRing{width:56px;height:56px}
+  .logoRing span{font-size:20px}
+  #logoImg{max-height:15vh}
+  .loginhead{gap:7px}
+  .loginbox h1{font-size:16px}
+}
+
+@media(max-height:640px){
+  :root{--gap:6px}
+  .card{padding:7px 9px}
+  .row{padding:3px 0;font-size:9px}
+  .row b{font-size:9.5px}
+  .hint{display:none}
+}
+@media(max-width:340px){.chips{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+
+<body>
+
+<!-- Ekrani i vjetër me PIN u hoq më 28.08.2026.
+     Hyrja bëhet vetëm me email + fjalëkalim; rolet menaxhohen te
+     CILËSIMET -> PËRDORUESIT (nyja "lejuar/" në Firebase). -->
+
+<!-- ============ HYRJA ME EMAIL ============ -->
+<div id="elogin" class="active">
+  <div class="loginhead">
+    <img id="elogo" src="logo.png" alt="Logo" onerror="this.style.display='none'">
+    <div class="loginbox">
+      <h1><i>Aveo</i> DIGITAL REMOTE</h1>
+      <p id="eSub">HYR NË LLOGARINË TËNDE</p>
+    </div>
+  </div>
+
+  <div class="eform">
+    <div class="efld">
+      <label>EMAIL</label>
+      <input id="eMail" type="email" inputmode="email" autocomplete="username"
+             autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ti@shembull.com">
+    </div>
+    <div class="efld">
+      <label>FJALËKALIMI</label>
+      <input id="ePass" type="password" autocomplete="current-password" placeholder="••••••••">
+    </div>
+
+    <div class="ehint" id="ePinWrap" style="display:none;text-align:center;line-height:1.5">
+      Pas regjistrimit do të marrësh një kod. Dërgoja pronarit që të të japë akses.
+    </div>
+
+    <div id="eMsg" class="emsg"></div>
+
+    <button class="ebtn go" id="eGo" type="button" onclick="emailHyr()">HYR</button>
+    <button class="ebtn" type="button" onclick="ndrysoModin()">
+      <span id="eSwitch">S'KAM LLOGARI — REGJISTROHU</span>
+    </button>
+    <button class="ebtn ghost" type="button" onclick="emailHarruar()">HARROVA FJALËKALIMIN</button>
+  </div>
+</div>
+
+<!-- ============ DRAWER ============ -->
+<div id="scrim" onclick="closeDrawer()"></div>
+<aside id="drawer">
+  <h3><i>Aveo</i> DIGITAL REMOTE</h3>
+  <div class="dline">ORA: <span id="clock">--:--:--</span> • ROLI: <span id="d-role">--</span></div>
+  <button class="ditem" onclick="sendCommand('AC_TOGGLE');closeDrawer()">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3.5 7.5l17 9M20.5 7.5l-17 9"/><path d="M12 7l2.4-2.4M12 7L9.6 4.6M12 17l2.4 2.4M12 17l-2.4 2.4"/></svg>
+    <span data-m="acbtn">AC: FIKUR</span></button>
+  <button class="ditem" onclick="pingCar(true);closeDrawer()">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>RIFRESKO TË DHËNAT</button>
+  <button class="ditem" onclick="toggleDarkMode()">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>NDRYSHO TEMËN</button>
+  <button class="ditem adminonly" onclick="go('telemetria');closeDrawer()">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M22 20V8"/></svg>TELEMETRIA</button>
+  <button class="ditem adminonly" onclick="go('serviset');svTab('sherbimet');closeDrawer()">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5l-9.3 9.3a2.8 2.8 0 0 1-4-4z"/></svg>SHËRBIMET / VAJ-FILTRA</button>
+  <button class="ditem adminonly" onclick="go('serviset');svTab('guest');closeDrawer()">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>PËRDORUESIT GUEST</button>
+  <button class="ditem adminonly" onclick="go('serviset');svTab('historiku');closeDrawer()">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>HISTORIKU I ORËVE</button>
+  <div class="ditem adminonly" style="pointer-events:none">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ORË SOT<span class="val" data-m="today">0h 0m</span></div>
+  <div class="ditem adminonly" style="pointer-events:none">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>ORË TOTALE<span class="val" data-m="total">0h 0m</span></div>
+  <button class="ditem" style="color:var(--danger)" onclick="logout()">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>DIL NGA LLOGARIA</button>
+</aside>
+
+<!-- ============ APP ============ -->
+<div id="app">
+
+  <div class="greet">
+    <div class="g1" id="greetTxt">Mirë se erdhe!</div>
+    <div class="g2" id="greetRole">GUEST</div>
+  </div>
+
+  <header class="top">
+    <button class="iconbtn" onclick="openDrawer()">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg></button>
+    <div class="brand"><i>Aveo</i> DIGITAL REMOTE</div>
+    <div class="themepill" onclick="toggleDarkMode()">
+      <span class="tp" id="tp-sun"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+      <span class="tp on" id="tp-moon"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span>
+    </div>
+  </header>
+
+  <section class="chips">
+    <div class="chip">
+      <div class="lab"><span id="mqttDot" class="dot"></span><span>MQTT <b id="mqtt" style="font-weight:800">CON...</b></span></div>
+      <div class="v" id="val-online">--</div>
+    </div>
+    <div class="chip">
+      <div class="lab"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="2.6"/></svg>GPS</div>
+      <div class="v" id="val-gps">--</div>
+    </div>
+    <div class="chip">
+      <div class="lab"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M4 20v-4"/><path d="M9 20v-8"/><path d="M14 20v-12"/><path d="M19 20V4"/></svg>SINJALI</div>
+      <div class="v" id="val-signal">--</div>
+    </div>
+    <div class="chip">
+      <div class="lab"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 11v2"/><path d="M5.5 10.5v3M9 10.5v3"/></svg>BATERIA</div>
+      <div class="v" id="val-battery">--.-V</div>
+    </div>
+  </section>
+
+  <div id="stage">
+
+  <!-- ==================== KONTROLLI ==================== -->
+  <section class="view active" id="view-kontrolli">
+    <div class="grid2">
+      <div class="card">
+        <div class="title">TELEMETRIA</div>
+        <div class="row"><span>MOTORI</span><b id="val-engine" class="green">OFF</b></div>
+        <div class="row"><span>DYERT</span><b id="val-locks" class="green">TË MBYLLURA</b></div>
+        <div class="row"><span>ÇELËSI SERVISIT</span><b id="val-key" class="gray">JO AKTIV</b></div>
+        <div class="row"><span>ORË SOT</span><b data-m="today" class="accent">0h 0m</b></div>
+        <div class="row"><span>ORË TOTALE</span><b data-m="total" class="accent">0h 0m</b></div>
+      <div class="row"><span>PRAGU I SERVISIT</span><b data-m="pragservis">200 h</b></div>
+      </div>
+      <div class="card center">
+        <div class="title">MOTI</div>
+        <div class="wtop">
+          <span style="color:var(--orange)"><svg class="ico-lg" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" stroke="#ffd60a"/><path d="M9 1.6v1.6M3.6 8H2M14.4 8H16M5.2 4.2 4 3M12.8 4.2 14 3" stroke="#ffd60a"/><path d="M17.5 20H8a4 4 0 0 1 0-8 5.2 5.2 0 0 1 9.9 1.2A3.4 3.4 0 0 1 17.5 20z" stroke="#c7d0dd"/></svg></span>
+          <div class="t"><span id="w-temp">--</span><sup>°C</sup></div>
+        </div>
+        <div class="wdesc" id="w-desc">DUKE NGARKUAR...</div>
+        <div class="wgrid">
+          <div class="wcell"><div class="i" style="color:var(--danger)"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg></div><div class="v" id="w-max">--°</div><div class="k">MAX</div></div>
+          <div class="wcell"><div class="i" style="color:var(--blue)"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg></div><div class="v" id="w-min">--°</div><div class="k">MIN</div></div>
+          <div class="wcell"><div class="i" style="color:var(--accent)"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 2.7s6 6.4 6 10.3a6 6 0 0 1-12 0C6 9.1 12 2.7 12 2.7z"/></svg></div><div class="v" id="w-hum">--%</div><div class="k">LAGËSHTIA</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="viewer" id="viewer">
+      <div class="badge360">360°</div>
+      <div class="hint">PREK PJESËN • RROTULLO • ZMADHO</div>
+      <canvas id="canvas"></canvas>
+      <div class="dots" id="dots">
+        <button class="on" onclick="setView(0)"></button><button onclick="setView(1)"></button>
+        <button onclick="setView(2)"></button><button onclick="setView(3)"></button>
+      </div>
+      <div id="feedback"></div>
+      <div id="loading"><div><div class="spin"></div>Duke ngarkuar modelin 3D...</div></div>
+      <div class="credits3d">© Modeli 3D: _the.render.box_ · CC BY 4.0</div>
+    </div>
+
+    <div class="gnote">Prek <b>KAPAKUN</b> për <b>TRIP MODE</b> • prek <b>DYERT</b> për t'i hapur/mbyllur</div>
+
+    <!-- 8 butona ne rrjet 4x2 kompakt -->
+    <!-- Rreshti 1: NDIZ · SHKYÇ · UDHËTIM · MBYLLJE TOTALE
+         Rreshti 2: XHAMAT · TAVANI · GPS · ÇELËSI SERVISIT -->
+    <div class="actions">
+      <button id="btn-engine" class="btn bgreen" onclick="sendCommand('START')">
+        <span id="icon-engine"><svg class="ico-lg" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></span>
+        <span class="lbl" id="lbl-engine">NDIZ</span></button>
+
+      <button id="btn-locks" class="btn bgreen" onclick="sendCommand('UNLOCK')">
+        <span id="icon-locks"><svg class="ico-lg" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg></span>
+        <span class="lbl" id="lbl-locks">SHKYÇ</span></button>
+
+      <button id="btn-trip" class="btn bpurple" onclick="sendCommand('TRIP_MODE')">
+        <svg class="ico-lg" viewBox="0 0 24 24"><path d="M5.5 14.5c-1.5 1.5-2 5.5-2 5.5s4-.5 5.5-2c.9-.9.9-2.3 0-3.2a2.2 2.2 0 0 0-3.5-.3z"/><path d="M9 15s-2-6 2.5-10.5C14.5 1.5 21 3 21 3s1.5 6.5-1.5 9.5C15 17 9 15 9 15z"/></svg>
+        <span class="lbl">UDHËTIM</span></button>
+
+      <button id="btn-allclose" class="btn bblue" onclick="mbylljeTotale()">
+        <svg class="ico-lg" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.4 3 7.9 7 9 4-1.1 7-4.6 7-9V6z"/><path d="M9.2 12.2 11 14l3.8-4"/></svg>
+        <span class="lbl">MBYLLJE TOTALE</span></button>
+
+      <button id="btn-windows" class="btn bblue" onclick="xhamatSiguri()">
+        <svg class="ico-lg" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="9" rx="2.5"/><path d="M3 13.5h18"/><path d="M6.5 9 8 6h8l1.5 3"/></svg>
+        <span class="lbl">XHAMAT</span></button>
+
+      <button id="btn-sunroof" class="btn borange" onclick="tavaniSiguri()">
+        <svg class="ico-lg" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2.5"/><rect x="6" y="10" width="12" height="4" rx="1.4"/></svg>
+        <span class="lbl">TAVANI</span></button>
+
+      <button id="btn-gps" class="btn bgreen" onclick="sendCommand('GPS')">
+        <svg class="ico-lg" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="2.8"/></svg>
+        <span class="lbl">GPS</span></button>
+
+      <button id="btn-key" class="btn bpink" onclick="toggleKey()">
+        <svg class="ico-lg" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5l-9.3 9.3a2.8 2.8 0 0 1-4-4z"/></svg>
+        <span class="lbl" id="lbl-key-txt">ÇELËSI</span></button>
+    </div>
+  </section>
+
+  <!-- ==================== TELEMETRIA ==================== -->
+  <section class="view scroll" id="view-telemetria">
+    <div class="card">
+      <div class="title">TELEMETRIA E PLOTË</div>
+      <div class="row"><span>RRJETI</span><b data-m="online">--</b></div>
+      <div class="row"><span>MOTORI</span><b data-m="engine">OFF</b></div>
+      <div class="row"><span>DYERT</span><b data-m="locks">TË MBYLLURA</b></div>
+      <div class="row"><span>ÇELËSI SERVISIT</span><b data-m="key">JO AKTIV</b></div>
+      <div class="row"><span>KONDICIONERI</span><b data-m="ac">--</b></div>
+      <div class="row"><span>BATERIA</span><b data-m="battery">--.-V</b></div>
+      <div class="row"><span>GPS</span><b data-m="gps">--</b></div>
+      <div class="row"><span>SINJALI</span><b data-m="signal">--</b></div>
+      <div class="row"><span>KILOMETRAZHI</span><b data-m="km">-- km</b></div>
+      <div class="row"><span>ORË MOTORRI (MAKINA)</span><b data-m="engineh">0h 0m</b></div>
+    </div>
+    <div class="card">
+      <div class="title">ORËT E PUNËS</div>
+      <div class="row"><span>ORË SOT</span><b data-m="today">0h 0m</b></div>
+      <div class="row"><span>ORË TOTALE</span><b data-m="total">0h 0m</b></div>
+      <div class="row"><span>ROLI</span><b data-m="role">--</b></div>
+    </div>
+    <button class="btn wide auto borange" onclick="riparoOret()">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5l-9.3 9.3a2.8 2.8 0 0 1-4-4z"/></svg>
+      <span class="lbl">RREGULLO ORËT TOTALE</span></button>
+    <button class="btn wide auto bblue" onclick="pingCar(true)">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      <span class="lbl">RIFRESKO TË DHËNAT</span></button>
+  </section>
+
+  <!-- ==================== SERVISET ==================== -->
+  <section class="view scroll" id="view-serviset">
+    <div class="tabs">
+      <button class="tab on" id="tab-sherbimet" onclick="svTab('sherbimet')">SHËRBIMET</button>
+      <button class="tab" id="tab-libri" onclick="svTab('libri')">LIBRI</button>
+      <button class="tab" id="tab-guest" onclick="svTab('guest')">GUEST</button>
+      <button class="tab" id="tab-historiku" onclick="svTab('historiku')">ORËT</button>
+    </div>
+
+    <!-- ---- SHËRBIMET / VAJ-FILTRA ---- -->
+    <div class="pane on" id="pane-sherbimet">
+      <div class="card">
+        <div class="title">GJENDJA E AUTOMJETIT</div>
+        <div class="row"><span>KILOMETRAZHI AKTUAL</span><b data-m="km">-- km</b></div>
+        <div class="row"><span>ÇELËSI I SERVISIT</span><b data-m="key">JO AKTIV</b></div>
+        <div class="row"><span>MOTORI</span><b data-m="engine">OFF</b></div>
+        <div class="row"><span>TENSIONI</span><b data-m="battery">--.-V</b></div>
+      </div>
+
+      <div class="tabs" style="padding:0;border:0;background:transparent">
+        <button class="btn wide bpink" style="flex:1" onclick="toggleKey()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5l-9.3 9.3a2.8 2.8 0 0 1-4-4z"/></svg>
+          <span class="lbl" data-m="keybtn">ÇELËSI: JO AKTIV</span></button>
+        <button class="btn wide bblue" style="flex:1" onclick="setKm()">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12 8 8"/><path d="M12 3v2M21 12h-2M3 12h2"/></svg>
+          <span class="lbl">VENDOS KM</span></button>
+      </div>
+
+      <div class="card" style="padding:9px 11px 4px">
+        <div class="title">MIRËMBAJTJA — VAJ &amp; FILTRA</div>
+      </div>
+      <div id="svList"><div class="empty">Duke ngarkuar shërbimet...</div></div>
+      <div class="rowbtns">
+        <button class="btn wide auto bgreen" onclick="addService()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="lbl">SHTO SHËRBIM</span></button>
+        <button class="btn wide auto bgray" onclick="restoreServices()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 3v6h6"/></svg>
+          <span class="lbl">RIKTHE TË FSHIRAT</span></button>
+      </div>
+    </div>
+
+    <!-- ---- LIBRI I SERVISIT (historiku i makinës) ---- -->
+    <div class="pane" id="pane-libri">
+      <div class="card">
+        <div class="title">LIBRI I SERVISIT</div>
+        <div class="row"><span>REGJISTRIME GJITHSEJ</span><b id="lgCount">0</b></div>
+        <div class="row"><span>SERVISI I FUNDIT</span><b id="lgLast">—</b></div>
+        <div class="row"><span>KM NGA SERVISI I FUNDIT</span><b id="lgSince">—</b></div>
+        <div class="row"><span>KOSTOJA TOTALE</span><b id="lgCost">0 L</b></div>
+      </div>
+      <div class="monthbar">
+        <select class="sel" id="lgFilter" onchange="renderLog()">
+          <option value="">TË GJITHA SHËRBIMET</option>
+        </select>
+        <select class="sel yr" id="lgYear" onchange="renderLog()">
+          <option value="">TË GJITHA</option>
+        </select>
+      </div>
+      <div id="lgList"><div class="empty">Duke ngarkuar historikun...</div></div>
+      <div class="rowbtns">
+        <button class="btn wide auto bgreen" onclick="addLogManual()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="lbl">SHTO REGJISTRIM</span></button>
+        <button class="btn wide auto bblue" onclick="exportLog()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          <span class="lbl">EKSPORTO CSV</span></button>
+      </div>
+    </div>
+
+    <!-- ---- PËRDORUESIT ---- -->
+    <div class="pane" id="pane-guest">
+      <div class="card">
+        <div class="title">PËRDORUESIT</div>
+        <div class="row"><span>TË MIRATUAR</span><b data-m="usrnum">—</b></div>
+        <div class="row"><span>KËRKESA TË REJA</span><b class="orange" data-m="usrpret">—</b></div>
+        <div class="row"><span>AKSESI YT</span><b data-m="role">--</b></div>
+      </div>
+      <div class="rowbtns">
+        <button class="btn wide auto bblue" onclick="usrLista()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="lbl">MENAXHO PËRDORUESIT</span></button>
+      </div>
+      <div class="card">
+        <div class="ehint" style="text-align:center;line-height:1.6;font-size:10px">
+          Hyrja bëhet me <b>email dhe fjalëkalim</b>.<br>
+          Kush regjistrohet shfaqet te <b>KËRKESA TË REJA</b> — aprovoje me një prekje.
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- HISTORIKU ---- -->
+    <div class="pane" id="pane-historiku">
+      <div class="monthbar">
+        <button class="mini" onclick="histMove(-1)"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <select class="sel" id="selMonth" onchange="histPick()"></select>
+        <select class="sel yr" id="selYear" onchange="histPick()"></select>
+        <button class="mini" onclick="histMove(1)"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="card">
+        <div class="title">PËRMBLEDHJE</div>
+        <div class="row"><span>ORË SOT</span><b data-m="today">0h 0m</b></div>
+        <div class="row"><span>TOTALI I MUAJIT</span><b id="histMonthTotal">0h 0m</b></div>
+        <div class="row"><span>MESATARJA / DITË</span><b id="histAvg">0h 0m</b></div>
+        <div class="row"><span>DITË PUNE</span><b id="histDays">0</b></div>
+        <div class="row"><span>TOTALI I VITIT</span><b id="histYearTotal">0h 0m</b></div>
+        <div class="row"><span>ORË TOTALE (GJITHSEJ)</span><b data-m="total">0h 0m</b></div>
+      </div>
+      <div class="card" id="histCard">
+        <div class="title">DITËT E PUNËS</div>
+        <div id="histList"><div class="empty">Duke ngarkuar historikun...</div></div>
+      </div>
+      <button class="btn wide auto bblue" onclick="exportHist()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        <span class="lbl">EKSPORTO CSV</span></button>
+    </div>
+  </section>
+
+  <!-- ==================== CILËSIMET ==================== -->
+  <section class="view scroll" id="view-cilesimet">
+    <div class="card">
+      <div class="title">CILËSIMET</div>
+      <div class="row"><span>TEMA</span><b class="accent" onclick="toggleDarkMode()" data-m="theme">E ERRËT</b></div>
+      <div class="row"><span>REAGIMI (TINGULL)</span><b class="green" onclick="toggleHaptics()" data-m="haptics">AKTIV</b></div>
+      <div class="row"><span>ROLI</span><b data-m="role">--</b></div>
+      <div class="row"><span>ORA</span><b data-m="clock">--:--:--</b></div>
+      <div class="row"><span>MQTT</span><b data-m="online">--</b></div>
+    </div>
+
+    <div class="card">
+      <div class="title">KOHËT E VEPRIMEVE</div>
+      <div class="row"><span>KOHA E XHAMAVE</span><b class="accent" onclick="setKohaXhamat()" data-m="txhamat">4500 ms</b></div>
+      <div class="row"><span>KOHA E KANDELËS</span><b class="accent" onclick="setKohaKandele()" data-m="tkandele">3000 ms</b></div>
+      <div class="row"><span>MBYLLJA TOTALE</span><b class="green" onclick="toggleMenyraMT()" data-m="mtmenyra">E SIGURT</b></div>
+    </div>
+
+    <div class="card">
+      <div class="title">HAPJA AUTOMATIKE (AFRIMI)</div>
+      <div class="row"><span>GJENDJA</span><b class="gray" onclick="bleToggle()" data-m="blegjendje">JOAKTIVE</b></div>
+      <div class="row"><span>BEACON-ËT</span><b class="accent" onclick="bleLista()" data-m="blemac">— asnjë —</b></div>
+      <div class="row"><span>DISTANCA (RSSI)</span><b class="accent" onclick="bleSetRssi()" data-m="blepragu">-60 dBm</b></div>
+      <div class="row"><span>SINJALI TANI <b class="orange" data-m="blekal" style="font-size:9px"></b></span><b class="accent" onclick="bleKalibro()" data-m="blerssi">— prek për kalibrim —</b></div>
+      <div class="row"><span>ÇELËSI RRI NDEZUR</span><b class="accent" onclick="bleSetMinuta()" data-m="blemin">5 min</b></div>
+      <div class="row"><span>ÇELËSI TANI</span><b data-m="bleceles">—</b></div>
+    </div>
+
+    <div class="card">
+      <div class="title">KYÇJA AUTOMATIKE (LARGIMI)</div>
+      <div class="row"><span>GJENDJA</span><b class="gray" onclick="bleKycToggle()" data-m="blekyc">JOAKTIVE</b></div>
+      <div class="row"><span>DISTANCA E LARGIMIT</span><b class="accent" onclick="bleSetRssiLarg()" data-m="blepraglarg">-80 dBm</b></div>
+      <div class="row"><span>PRITJA PARA KYÇJES</span><b class="accent" onclick="bleSetSek()" data-m="blesek">20 s</b></div>
+      <div class="row"><span>KYÇJE NËSE NUK PËRDORET</span><b class="accent" onclick="bleSetRikyc()" data-m="blerikyc">60 s</b></div>
+    </div>
+    <div class="rowbtns">
+      <button class="btn wide auto bblue" onclick="bleKycToggle()">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span class="lbl" data-m="blekycbtn">AKTIVIZO KYÇJEN</span></button>
+    </div>
+    <div class="rowbtns">
+      <button class="btn wide auto bblue" onclick="bleLista()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 13a10 10 0 0 1 14 0"/><path d="M1.5 9.5a15 15 0 0 1 21 0"/></svg>
+        <span class="lbl">MENAXHO BEACON-ËT</span></button>
+      <button class="btn wide auto bgreen" onclick="bleToggle()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+        <span class="lbl" data-m="blebtn">AKTIVIZO HAPJEN</span></button>
+    </div>
+
+    <div class="card">
+      <div class="title">INTERNETI</div>
+      <div class="row"><span>PAKETA VJETORE</span><b class="accent" onclick="setNetPaketa()" data-m="netpaketa">365 MB</b></div>
+      <div class="row"><span>PËRDORUR GJITHSEJ</span><b data-m="netot">—</b></div>
+      <div class="row"><span>SOT</span><b data-m="netsot">—</b></div>
+      <div class="row"><span>MBETEN</span><b data-m="netmbetur">—</b></div>
+      <div class="row"><span>MESATARJA</span><b data-m="netmesatare">—</b></div>
+      <div class="row"><span>PARASHIKIMI VJETOR</span><b data-m="netparashikim">—</b></div>
+    </div>
+    <div class="rowbtns">
+      <button class="btn wide auto bblue" onclick="setNetPaketa()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/></svg>
+        <span class="lbl">PAKETA / RIVENDOS</span></button>
+    </div>
+
+    <div class="card">
+      <div class="title">PËRDORUESIT</div>
+      <div class="row"><span>TË MIRATUAR</span><b data-m="usrnum">—</b></div>
+      <div class="row"><span>KËRKESA TË REJA</span><b class="orange" data-m="usrpret">—</b></div>
+    </div>
+    <div class="rowbtns">
+      <button class="btn wide auto bblue" onclick="usrLista()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="lbl">MENAXHO PËRDORUESIT</span></button>
+    </div>
+
+    <div class="card">
+      <div class="title">TELEGRAM BOT</div>
+      <div class="row"><span>TOKENI</span><b class="accent" onclick="setTgToken()" data-m="tgtoken">--</b></div>
+      <div class="row"><span>CHAT ID</span><b class="accent" onclick="setTgChat()" data-m="tgchat">--</b></div>
+      <div class="row"><span>PRAGU I NJOFTIMIT</span><b class="accent" onclick="setTgPrag()" data-m="tgprag">200 h</b></div>
+    </div>
+    <div class="rowbtns">
+      <button class="btn wide auto bblue" onclick="setTgToken()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 3 3 10.5l6 2.5 2.5 6L21 3z"/><path d="M9 13l4.5-4.5"/></svg>
+        <span class="lbl">TOKENI I BOTIT</span></button>
+      <button class="btn wide auto bpurple" onclick="setTgChat()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.4 8.4 0 0 1-3.8-.9L3 20.5l1.5-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg>
+        <span class="lbl">CHAT ID</span></button>
+    </div>
+    <div class="rowbtns">
+      <button class="btn wide auto bblue" onclick="setKohaXhamat()">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="9" rx="2.5"/><path d="M3 13.5h18"/><path d="M6.5 9 8 6h8l1.5 3"/></svg>
+        <span class="lbl">KOHA E XHAMAVE</span></button>
+      <button class="btn wide auto borange" onclick="setKohaKandele()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+        <span class="lbl">KOHA E KANDELËS</span></button>
+    </div>
+
+    <div class="rowbtns">
+      <button class="btn wide auto bblue" onclick="toggleDarkMode()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <span class="lbl">NDRYSHO TEMËN</span></button>
+      <button class="btn wide auto bred" onclick="logout()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        <span class="lbl">DIL</span></button>
+    </div>
+    <div class="rowbtns">
+      <button class="btn wide auto bpurple" onclick="toggleHaptics()">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/><path d="M3.5 9v6M20.5 9v6"/></svg>
+        <span class="lbl" data-m="hapticsbtn">REAGIMI: AKTIV</span></button>
+    </div>
+  </section>
+
+  </div><!-- /stage -->
+</div>
+
+<!-- ============ MODAL: REGJISTRIMI I SERVISIT ============ -->
+<div id="mScrim" onclick="if(event.target===this)closeModal()">
+  <div id="modal">
+    <h4 id="mTitle">SHËNO SERVISIN</h4>
+    <div class="msub" id="mSub">Ruhet njëkohësisht te shërbimet dhe te libri</div>
+
+    <div class="msync" id="mSync">
+      <svg class="ico" viewBox="0 0 24 24" style="flex:none;color:var(--accent)"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      <span>Ky regjistrim përditëson <b>SHËRBIMET</b> (data & km e fundit) dhe shtohet në <b>LIBRIN</b> e servisit.</span>
+    </div>
+
+    <div class="fld">
+      <label>SHËRBIMI</label>
+      <select id="mService" onchange="mServiceChanged()"></select>
+      <div class="hint2" id="mHint"></div>
+    </div>
+
+    <div class="fld" id="mNewWrap" style="display:none">
+      <label>EMRI I SHËRBIMIT TË RI</label>
+      <input id="mNewName" type="text" placeholder="p.sh. RIPARIM ALTERNATORI" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+    </div>
+
+    <div class="f2">
+      <div class="fld">
+        <label>DATA</label>
+        <input id="mDate" type="date" autocomplete="off">
+      </div>
+      <div class="fld">
+        <label>KILOMETRAZHI</label>
+        <input id="mKm" type="number" inputmode="numeric" autocomplete="off" placeholder="0">
+      </div>
+    </div>
+
+    <div class="f2">
+      <div class="fld">
+        <label>KOSTOJA (LEKË)</label>
+        <input id="mCost" type="number" inputmode="numeric" autocomplete="off" placeholder="0">
+      </div>
+      <div class="fld">
+        <label>INTERVALI (KM)</label>
+        <input id="mInt" type="number" inputmode="numeric" autocomplete="off" placeholder="10000">
+      </div>
+    </div>
+
+    <div class="fld">
+      <label>SHËNIM / VENDI I SERVISIT</label>
+      <textarea id="mNote" placeholder="p.sh. Servis Durrës, vaj Castrol 5W30"></textarea>
+    </div>
+
+    <div class="mact">
+      <button class="mbtn" onclick="closeModal()">ANULO</button>
+      <button class="mbtn go" id="mSave" onclick="saveModal()">RUAJ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: BEACON-ET ============ -->
+<div id="bScrim" onclick="if(event.target===this)bClose()">
+  <div id="bModal">
+    <h4 id="bTitle">BEACON-ËT</h4>
+    <div class="msub" id="bSub">Deri në 4 beacon-e — çelësa, orë ose byzylykë</div>
+    <div id="bBody"></div>
+    <div class="mact" id="bAct">
+      <button class="mbtn" onclick="bClose()">MBYLL</button>
+      <button class="mbtn go" id="bGo" onclick="bKerko()">KËRKO PAJISJE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: PERDORUESIT ============ -->
+<div id="uScrim" onclick="if(event.target===this)uClose()">
+  <div id="uModal">
+    <h4 id="uTitle">PËRDORUESIT</h4>
+    <div class="msub" id="uSub">Kush ka akses te makina</div>
+    <div id="uBody"></div>
+    <div class="mact" id="uAct">
+      <button class="mbtn" onclick="uClose()">MBYLL</button>
+      <button class="mbtn go" id="uGo" onclick="usrShtoManual()">SHTO ME KOD</button>
+    </div>
+  </div>
+</div>
+
+<nav id="nav">
+  <button class="nav active" data-v="kontrolli" onclick="go('kontrolli')">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M18 11V6.5a1.5 1.5 0 0 0-3 0V11"/><path d="M15 10.5V4.5a1.5 1.5 0 0 0-3 0V11"/><path d="M12 10.5v-5a1.5 1.5 0 0 0-3 0V13"/><path d="M9 12.5V9a1.5 1.5 0 1 0-3 0v7c0 3.3 2.7 6 6 6h1.5a6 6 0 0 0 6-6v-5"/></svg>
+    <small>KONTROLLI</small></button>
+  <button class="nav" data-v="telemetria" onclick="go('telemetria')">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M4 19V13"/><path d="M8.7 19V5"/><path d="M13.3 19v-9"/><path d="M18 19V8"/></svg>
+    <small>TELEMETRIA</small></button>
+  <button class="nav" data-v="serviset" onclick="go('serviset')">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M13.7 6.3a4 4 0 0 0 5 5l-8.3 8.3a2.8 2.8 0 0 1-4-4z"/><path d="M3 4l3 3M6 4L3 7"/></svg>
+    <small>SERVISET</small></button>
+  <button class="nav" data-v="cilesimet" onclick="go('cilesimet')">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+    <small>CILËSIMET</small></button>
+  <button class="nav" id="navRefresh" onclick="fabRefresh()">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    <small>RIFRESKO</small></button>
+</nav>
+
+<script>
+/* =========================================================================
+   1) FIREBASE + MQTT — IDENTIKE ME ORIGJINALIN
+   ========================================================================= */
+const firebaseConfig={
+ apiKey:"VENDO_API_KEY_E_PROJEKTIT_TE_RI",
+ authDomain:"VENDO_PROJECT_ID.firebaseapp.com",
+ databaseURL:"https://VENDO_PROJECT_ID-default-rtdb.europe-west1.firebasedatabase.app",
+ projectId:"VENDO_PROJECT_ID",storageBucket:"VENDO_PROJECT_ID.firebasestorage.app",
+ messagingSenderId:"VENDO_SENDER_ID",appId:"VENDO_APP_ID"
+};
+/* ^^^ PROJEKT I RI FIREBASE per Aveo-n — ploteso me vlerat nga
+   Firebase Console > Project settings > Web app. Deri sa t'i vendosesh,
+   app-i nuk lidhet me Firebase (qe eshte qellimi: mos u lidh KURRE me
+   projektin e i30-s). */
+if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+
+/* -------------------------------------------------------------------------
+   FIREBASE AUTH
+   Rregullat e bazes kerkojne "auth != null" DHE praninë te "lejuar/<uid>".
+   Hyrja anonime u hoq — identiteti vjen vetem nga email + fjalekalim.
+   ------------------------------------------------------------------------- */
+let authReady=false;
+const authWaiters=[];
+function whenAuthed(fn){authReady?fn():authWaiters.push(fn)}
+
+let authUser=null, roliNgaLlogaria=null;
+
+/* -------------------------------------------------------------------------
+   HYRJA ME EMAIL — SESION I PËRHERSHËM
+   Firebase e ruan vetë sesionin (LOCAL persistence). Pra hyn një herë me
+   email dhe app-i hapet direkt sa herë — si aplikacionet e tjera.
+   Rolet menaxhohen te CILËSIMET -> PËRDORUESIT.
+   ------------------------------------------------------------------------- */
+
+/* Nëse Firebase nuk ngarkohet (pa internet, CDN i bllokuar, ose paraqitje
+   brenda një iframe pa rrjet), i gjithë skripti do të ndalej këtu dhe asnjë
+   buton nuk do të punonte. Me këtë kontroll, ndërfaqja mbetet e përdorshme
+   dhe shfaqet një njoftim i qartë.                                       */
+if(typeof firebase==="undefined"||!firebase.auth){
+ console.warn("Firebase nuk u ngarkua — pa lidhje ose CDN i bllokuar.");
+ window.addEventListener("DOMContentLoaded",()=>{
+  try{showFeedback("⚠️ Pa lidhje me serverin")}catch(e){}
+ });
+}else{
+
+firebase.auth().onAuthStateChanged(u=>{
+ authUser=u;
+ if(u){
+  authReady=true;
+  while(authWaiters.length)authWaiters.shift()();
+
+  /* Llogari me email -> hyrje automatike, POR vetëm nëse është në listën
+     e lejuarve. Roli merret gjithmonë nga Firebase, kurrë nga telefoni:
+     ndryshe mjaftonte të redaktoje localStorage për t'u bërë admin.   */
+  if(!u.isAnonymous&&u.email&&sessionStorage.getItem("shfaqur")!=="1"){
+   db.ref("lejuar/"+u.uid).once("value").then(s=>{
+    if(!s.exists())return;                 /* pa miratim -> rri te login-i */
+    const v=s.val()||{};
+    /* BLLOKIM I PERKOHSHEM: nyja rri ne liste, por hyrja ndalohet. */
+    if(v.bllokuar===true){ firebase.auth().signOut(); return }
+    sessionStorage.setItem("isAuth","true");
+    sessionStorage.setItem("role",v.role==="admin"?"admin":"guest");
+    sessionStorage.setItem("userName",v.name||u.email.split("@")[0]);
+    sessionStorage.setItem("shfaqur","1");
+    showApp();
+   }).catch(()=>{});
+  }
+ }else{
+  /* Askush i loguar -> shfaq ekranin e hyrjes me email.
+
+     HYRJA ANONIME U HOQ. Rregullat nuk i japin asnje akses nje sesioni
+     anonim. Mbajtja e saj vetem shkaktonte:
+       - "auth/operation-not-allowed" pas cdo daljeje (nese Anonymous eshte fikur)
+       - nje perdorues fantazme te ri ne Authentication sa here qe dilje     */
+  authReady=true;
+  while(authWaiters.length)authWaiters.shift()();
+  try{
+   const el=document.getElementById("elogin");
+   if(el)el.classList.add("active");
+  }catch(e){}
+ }
+});
+
+/* Sesioni ruhet edhe pas mbylljes së app-it */
+try{firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
+
+}   /* fund i kontrollit "a u ngarkua Firebase" */
+
+/* -------------------------------------------------------------------------
+   TOPIKËT NUK NDODHEN NË KOD
+   Ruhen te Firebase (mqttConfig/) dhe lexohen vetëm PAS hyrjes me email
+   dhe vetëm nëse llogaria është te "lejuar/". Kush hap skedarin në GitHub
+   ose bën "View Source" nuk sheh asgjë të përdorshme.
+   ------------------------------------------------------------------------- */
+let topicCmd="", topicStatus="";
+
+/* ===== Brokeri publik HiveMQ =====
+   ESP32 përdor portin 1883 (MQTT), shfletuesi 8884 (WebSocket mbi TLS).
+   Të dy lidhen te i njëjti broker dhe komunikojnë përmes topikëve.
+   Siguria varet nga fshehtësia e topikëve — mos i publiko kurrë.        */
+const MQTT_HOST="broker.hivemq.com";
+const MQTT_PORT=8884;                 /* WSS për shfletuesin */
+
+const mqttClient=new Paho.Client(MQTT_HOST,MQTT_PORT,"/mqtt","App_"+Math.random().toString(16).slice(2,8));
+
+let carTimer,isMqttConnected=false,isEngineRunning=false,userRole="guest";
+let isDoorsOpen=false,isKeyActive=false,carKm=0,isAcOn=false;
+/* Dera REALE sipas sensorit (fusha "do" nga ESP-ja).
+   Ndryshe nga isDoorsOpen (që do të thotë vetëm "e shkyçur"), kjo tregon
+   nëse dera është fizikisht e hapur. Përdoret vetëm për modelin 3D.
+   QËLLIMISHT "undefined" në fillim: kështu, nëse firmware-i s'e dërgon
+   kurrë fushën "do", setCarPartState bie mbrapa te sjellja e vjetër
+   (e kuqe + e hapur kur shkyçet) dhe asgjë nuk prishet.                  */
+let deraRealishtHapur;
+
+const ICON={
+ power:'<svg class="ico-lg" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>',
+ stop:'<svg class="ico-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1.2"/></svg>',
+ unlock:'<svg class="ico-lg" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg>',
+ lock:'<svg class="ico-lg" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+};
+function mirror(key,text,cls){
+ document.querySelectorAll('[data-m="'+key+'"]').forEach(el=>{
+  el.textContent=text;
+  if(cls!==undefined)el.className=el.className.replace(/\b(green|red|orange|purple|gray|accent)\b/g,'').trim()+(cls?' '+cls:'');
+ });
+}
+function isAdmin(){return userRole==="admin"}
+function needAdmin(){
+ if(isAdmin())return true;
+ alert("⛔ Vetëm ADMIN ka akses.\n\nRoli yt: "+(userRole||"—").toUpperCase()+
+   "\n\nKërkoji pronarit të të japë të drejtat e adminit.");
+ return false;
+}
+
+/* =========================================================================
+   2) NDIHMËS TË PËRGJITHSHËM
+   ========================================================================= */
+/* =========================================================================
+   REAGIMI NË PREKJE — vibrim + shenjë vizuale për çdo buton
+   ========================================================================= */
+const TAP_SEL=".btn,.mini,.iconbtn,.ditem,.mbtn,.nav,.tab,.themepill,.dots b,.item";
+let hapticOn=localStorage.getItem("haptics")!=="0";
+
+/* =========================================================================
+   3) TINGULLI I PREKJES
+   Vibrimi NUK punon në iPhone — Apple nuk e ka implementuar kurrë
+   navigator.vibrate() në WebKit, dhe çdo shfletues në iOS përdor WebKit.
+   Prandaj përdorim një "tik" shumë të shkurtër me Web Audio, që punon.
+
+   Konteksti krijohet vetëm pas prekjes së parë (iOS e kërkon këtë) dhe
+   ripërdoret — krijimi i një konteksti të ri për çdo prekje do ta mbyste
+   shfletuesin.
+   ========================================================================= */
+let audioCtx=null;
+function initAudio(){
+ if(audioCtx)return audioCtx;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  audioCtx=new AC();
+ }catch(e){audioCtx=null}
+ return audioCtx;
+}
+/* freq = lartësia, vol = fortësia, ms = kohëzgjatja */
+function tik(freq=2000,vol=0.05,ms=18){
+ if(!hapticOn)return;                 /* i njëjti çelës si vibrimi */
+ const ctx=initAudio();
+ if(!ctx)return;
+ try{
+  if(ctx.state==="suspended")ctx.resume();
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type="triangle";                  /* më i butë se "square" */
+  o.frequency.value=freq;
+  /* zbutje e shpejtë: pa të dëgjohet një "klik" i vrazhdë */
+  g.gain.setValueAtTime(0,ctx.currentTime);
+  g.gain.linearRampToValueAtTime(vol,ctx.currentTime+0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+ms/1000);
+  o.connect(g);g.connect(ctx.destination);
+  o.start();
+  o.stop(ctx.currentTime+ms/1000+0.02);
+ }catch(e){}
+}
+
+function buzz(ms){
+ if(!hapticOn)return;
+ /* Në Android vibron; në iPhone thjesht nuk ndodh gjë (API mungon). */
+ try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}
+}
+/* forca e vibrimit sipas rëndësisë së butonit */
+/* Vibrim (Android) + tik (të gjitha, përfshirë iPhone).
+   Lartësia e tingullit ndryshon sipas rëndësisë: sa më i thellë, aq më
+   serioz veprimi. Kështu e "ndjen" ndryshimin edhe pa e parë ekranin. */
+function buzzFor(el){
+ if(el.matches(".mini,.dots b")){              buzz(8);  tik(2200,.035,12); return}
+ if(el.matches(".nav,.tab,.iconbtn,.themepill")){buzz(7);tik(2600,.030,10); return}
+ if(el.matches(".btn.bred,.mbtn.go")){         buzz(16); tik(1200,.070,26); return}  /* veprime të forta */
+ if(el.matches(".btn,.mbtn,.ditem")){          buzz(12); tik(1700,.050,18); return}
+ buzz(6); tik(2400,.030,10);
+}
+function ripple(el,x,y){
+ if(el.matches(".themepill,.item,.dots b"))return;
+ if(el.closest("#elogin"))return;
+ const r=el.getBoundingClientRect();
+ const d=Math.max(r.width,r.height)*1.9;
+ const s=document.createElement("span");
+ s.className="rp";
+ s.style.width=s.style.height=d+"px";
+ s.style.left=(x-r.left)+"px";
+ s.style.top=(y-r.top)+"px";
+ el.appendChild(s);
+ setTimeout(()=>s.remove(),520);
+}
+document.addEventListener("pointerdown",ev=>{
+ const el=ev.target.closest(TAP_SEL);
+ if(!el||el.disabled)return;
+ el.classList.add("press");
+ buzzFor(el);
+ ripple(el,ev.clientX,ev.clientY);
+},{passive:true,capture:true});
+
+/* heq gjendjen e shtypur në çdo rast: lëshim, anulim ose rrëshqitje jashtë */
+["pointerup","pointercancel","pointerleave","blur"].forEach(t=>{
+ document.addEventListener(t,()=>{
+  document.querySelectorAll(".press").forEach(e=>e.classList.remove("press"));
+ },{passive:true,capture:true});
+});
+window.addEventListener("pagehide",()=>{
+ document.querySelectorAll(".press").forEach(e=>e.classList.remove("press"));
+});
+/* ---------- KOHËT E VEPRIMEVE (dërgohen te ESP32 me CFG:) ---------- */
+function syncKohet(){
+ mirror("txhamat",(localStorage.getItem("tXhamat")||"4500")+" ms");
+ mirror("tkandele",(localStorage.getItem("tKandele")||"3000")+" ms");
+}
+function setKohaXhamat(){
+ if(!needAdmin())return;
+ const cur=localStorage.getItem("tXhamat")||"4500";
+ const v=prompt("Koha e xhamave në milisekonda\n(sa kohë mbahet releja e xhamave)\n\nP.sh. 4500 = 4.5 sekonda:",cur);
+ if(v===null)return;
+ const n=parseInt(String(v).replace(/\D/g,""),10);
+ if(isNaN(n)||n<500||n>20000){alert("Vendos një vlerë ndërmjet 500 dhe 20000 ms.");return}
+ if(!sendCommand("CFG:T_XHAMAT:"+n))return;   /* pa lidhje -> mos e ruaj */
+ localStorage.setItem("tXhamat",n);
+ syncKohet();showFeedback("🪟 Koha e xhamave: "+n+" ms");
+}
+function setKohaKandele(){
+ if(!needAdmin())return;
+ const cur=localStorage.getItem("tKandele")||"3000";
+ const v=prompt("Koha e kandelës në milisekonda\n(pritja para ndezjes së motorit)\n\nP.sh. 3000 = 3 sekonda:",cur);
+ if(v===null)return;
+ const n=parseInt(String(v).replace(/\D/g,""),10);
+ if(isNaN(n)||n<500||n>20000){alert("Vendos një vlerë ndërmjet 500 dhe 20000 ms.");return}
+ if(!sendCommand("CFG:T_KANDELE:"+n))return;
+ localStorage.setItem("tKandele",n);
+ syncKohet();showFeedback("⚡ Koha e kandelës: "+n+" ms");
+}
+
+function toggleHaptics(){
+ hapticOn=!hapticOn;
+ localStorage.setItem("haptics",hapticOn?"1":"0");
+ syncHaptics();
+ /* Kur ndizet, jep një provë: dy tinguj të shkurtër ngjitur */
+ if(hapticOn){buzz(14);tik(1800,.06,20);setTimeout(()=>tik(2400,.05,16),90)}
+ showFeedback(hapticOn?"🔊 Reagimi u aktivizua":"🔕 Reagimi u çaktivizua");
+}
+function syncHaptics(){
+ mirror("haptics",hapticOn?"AKTIV":"JOAKTIV",hapticOn?"green":"gray");
+ mirror("hapticsbtn","REAGIMI: "+(hapticOn?"AKTIV":"JOAKTIV"));
+}
+
+/* =========================================================================
+   HYRJA / REGJISTRIMI ME EMAIL
+   Rrjedha:
+     REGJISTRIM  -> email + fjalëkalim. Llogaria krijohet pa asnjë akses;
+                    kërkesa shfaqet te admini, i cili e aprovon nga app-i.
+     HYRJE       -> email + fjalëkalim
+   Roli lexohet GJITHMONË nga "lejuar/<uid>" në Firebase, kurrë nga telefoni.
+   ========================================================================= */
+let eModRegjistrim=false;
+
+function shfaqEmail(){
+ document.getElementById("elogin").classList.add("active");
+ eMsgTrego("");
+}
+function eMsgTrego(t,lloj){
+ const m=document.getElementById("eMsg");
+ m.textContent=t||"";
+ m.className="emsg"+(lloj?" "+lloj:"");
+}
+function ndrysoModin(){
+ eModRegjistrim=!eModRegjistrim;
+ document.getElementById("eSub").textContent=
+   eModRegjistrim?"KRIJO LLOGARI TË RE":"HYR NË LLOGARINË TËNDE";
+ document.getElementById("eGo").textContent=eModRegjistrim?"REGJISTROHU":"HYR";
+ document.getElementById("eSwitch").textContent=
+   eModRegjistrim?"KAM LLOGARI — HYR":"S'KAM LLOGARI — REGJISTROHU";
+ document.getElementById("ePinWrap").style.display=eModRegjistrim?"":"none";
+ document.getElementById("ePass").setAttribute("autocomplete",
+   eModRegjistrim?"new-password":"current-password");
+ eMsgTrego("");
+}
+
+/* Përkthen kodet e Firebase në shqip */
+function eGabim(c){
+ const t={
+  "auth/invalid-email":"Email-i nuk është i vlefshëm.",
+  "auth/user-not-found":"Nuk ka llogari me këtë email.",
+  "auth/wrong-password":"Fjalëkalimi është i gabuar.",
+  "auth/invalid-credential":"Email-i ose fjalëkalimi është i gabuar.",
+  "auth/email-already-in-use":"Ky email ka tashmë llogari — shtyp HYR.",
+  "auth/weak-password":"Fjalëkalimi duhet të ketë të paktën 6 shkronja.",
+  "auth/network-request-failed":"Nuk ka internet.",
+  "auth/too-many-requests":"Shumë prova. Prit pak dhe riprovo.",
+  "auth/operation-not-allowed":"Aktivizo Email/Password te Firebase Console."
+ };
+ return t[c]||("Gabim: "+c);
+}
+
+function emailHyr(){
+ const mail=(document.getElementById("eMail").value||"").trim();
+ const pass=document.getElementById("ePass").value||"";
+ if(!mail||!pass){eMsgTrego("Plotëso email-in dhe fjalëkalimin.","err");return}
+ if(pass.length<6){eMsgTrego("Fjalëkalimi: të paktën 6 shkronja.","err");return}
+
+ const btn=document.getElementById("eGo");
+ btn.disabled=true;
+ eMsgTrego(eModRegjistrim?"Duke krijuar llogarinë...":"Duke hyrë...");
+
+ const perfundo=(cred,role,name)=>{
+  const u=cred.user;
+  /* Roli NUK ruhet ne telefon: lexohet gjithmone nga "lejuar/<uid>".
+     Perndryshe mjaftonte te redaktoje localStorage per t'u bere admin. */
+  sessionStorage.setItem("isAuth","true");
+  sessionStorage.setItem("role",role);
+  sessionStorage.setItem("userName",name);
+  sessionStorage.setItem("shfaqur","1");
+  document.getElementById("elogin").classList.remove("active");
+  btn.disabled=false;
+  showApp();
+ };
+
+ if(eModRegjistrim){
+  /* REGJISTRIMI NUK JEP AKSES.
+     Krijimi i llogarisë është i lirë te Firebase — kushdo me një email mund
+     ta bëjë, dhe kjo NUK mund të ndalohet nga ana e app-it. Prandaj mbrojtja
+     nuk qëndron te regjistrimi, por te LISTA E LEJUARVE ("lejuar/<uid>") që
+     e kontrollon vetëm admini — nga CILËSIMET -> PËRDORUESIT.
+     Pa atë hyrje, llogaria e re nuk lexon dot asgjë: as topikët, as të
+     dhënat. Sheh vetëm një ekran që i thotë kodin e vet.               */
+  firebase.auth().createUserWithEmailAndPassword(mail,pass).then(cred=>{
+   const u=cred.user;
+   /* Shkruaj kërkesën; nëse rregullat e bllokojnë, s'ka rëndësi */
+   db.ref("emailUsers/"+u.uid).set({
+    email:mail,krijuar:Date.now()
+   }).catch(()=>{});
+   btn.disabled=false;
+   trogoKodin(u.uid,mail);
+  }).catch(e=>{
+   btn.disabled=false;
+   eMsgTrego(eGabim(e&&e.code),"err");
+  });
+  return;
+ }
+
+ /* HYRJE normale.
+    Roli merret nga "lejuar/<uid>" — nyje që e shkruan VETËM admini, nga
+    CILËSIMET -> PËRDORUESIT. Nëse llogaria nuk është aty, hyrja nuk
+    lejohet dhe përdoruesit i tregohet kodi i tij.                      */
+ firebase.auth().signInWithEmailAndPassword(mail,pass).then(cred=>{
+  const u=cred.user;
+  db.ref("lejuar/"+u.uid).once("value").then(s=>{
+   if(!s.exists()){
+    /* Nuk është në listë -> lëre kërkesën që admini ta shohë në app.
+       Rregullat lejojnë secilin të shkruajë VETËM nyjen e vet.       */
+    db.ref("emailUsers/"+u.uid).set({email:mail,krijuar:Date.now()}).catch(()=>{});
+    btn.disabled=false; trogoKodin(u.uid,mail); return;
+   }
+   const v=s.val()||{};
+   /* BLLOKIM I PERKOHSHEM nga admini — nyja ekziston por hyrja ndalohet */
+   if(v.bllokuar===true){
+    btn.disabled=false;
+    firebase.auth().signOut();
+    eMsgTrego("Kjo llogari është bllokuar përkohësisht.","err");
+    return;
+   }
+   const role=(v.role==="admin")?"admin":"guest";
+   const name=v.name||mail.split("@")[0];
+   perfundo(cred,role,name);
+  }).catch(()=>{
+   /* Leximi u refuzua => nuk është në listë */
+   btn.disabled=false; trogoKodin(u.uid,mail);
+  });
+ }).catch(e=>{
+  btn.disabled=false;
+  eMsgTrego(eGabim(e&&e.code),"err");
+ });
+}
+
+/* Ekrani "prit miratimin" — tregon kodin unik të llogarisë */
+function trogoKodin(uid,mail){
+ document.getElementById("eSub").textContent="LLOGARIA PRET MIRATIM";
+ document.querySelector(".eform").innerHTML=
+  '<div class="ehint" style="font-size:11px;line-height:1.6;text-align:center;margin-bottom:4px">'+
+  'Llogaria u krijua, por <b>nuk ka akses</b>.<br>'+
+  'Dërgoja pronarit kodin e mëposhtëm.</div>'+
+  '<div class="efld"><label>EMAIL</label>'+
+  '<input type="text" value="'+esc(mail)+'" readonly></div>'+
+  '<div class="efld"><label>KODI YT (UID)</label>'+
+  '<input id="uidBox" type="text" value="'+esc(uid)+'" readonly '+
+  'style="font-size:11px;font-family:ui-monospace,monospace"></div>'+
+  '<button class="ebtn go" type="button" onclick="kopjoUid()">KOPJO KODIN</button>'+
+  '<button class="ebtn" type="button" onclick="location.reload()">MBYLL</button>';
+}
+function kopjoUid(){
+ const b=document.getElementById("uidBox");
+ try{
+  b.select(); b.setSelectionRange(0,99999);
+  navigator.clipboard.writeText(b.value).then(
+   ()=>showFeedback("✅ Kodi u kopjua"),
+   ()=>{document.execCommand("copy");showFeedback("✅ Kodi u kopjua")}
+  );
+ }catch(e){showFeedback("Zgjidhe kodin dhe kopjoje")}
+}
+
+function emailHarruar(){
+ const mail=(document.getElementById("eMail").value||"").trim();
+ if(!mail){eMsgTrego("Shkruaj email-in më lart, pastaj shtyp këtu.","err");return}
+ firebase.auth().sendPasswordResetEmail(mail)
+  .then(()=>eMsgTrego("U dërgua një email për rivendosjen ✓","ok"))
+  .catch(e=>eMsgTrego(eGabim(e&&e.code),"err"));
+}
+
+/* ---- PËRSHËNDETJA SIPAS ORËS + EMRIT TË PËRDORUESIT ---- */
+function greetWord(){
+ const h=new Date().getHours();
+ if(h<5)return"Natë e mbarë";
+ if(h<12)return"Mirëmëngjes";
+ if(h<18)return"Mirëdita";
+ return"Mirëmbrëma";
+}
+function renderGreeting(){
+ const g=document.getElementById("greetTxt"),r=document.getElementById("greetRole");
+ if(!g)return;
+ const nm=sessionStorage.getItem("userName")||(isAdmin()?"Admin":"Guest");
+ g.innerHTML=greetWord()+", <b>"+nm+"</b>!";
+ r.textContent=isAdmin()?"ADMIN":"GUEST";
+ r.className="g2"+(isAdmin()?" adm":"");
+}
+function showApp(){
+ const el=document.getElementById("elogin");
+ if(el)el.classList.remove("active");
+ userRole=sessionStorage.getItem("role")||"guest";
+ mirror("role",userRole.toUpperCase());
+ const dr=document.getElementById("d-role");if(dr)dr.textContent=userRole.toUpperCase();
+ renderGreeting();
+ applyRoleUI();
+ /* te gjitha leximet nisin vetem pasi autentikimi eshte gati */
+ whenAuthed(()=>{
+  loadTopics();          /* topikët merren nga Firebase, pastaj lidhet MQTT */
+  lexoOretNgaFirebase();
+  loadServices();loadHidden();loadLog();loadKm();loadHistYears();histLoad();
+  syncTg();
+  usrSync();             /* numëruesit e përdoruesve — vetëm për admin */
+ });
+}
+
+/* Merr topikët nga Firebase dhe vetëm atëherë hap lidhjen MQTT.
+
+   NISJE E SHPEJTË: topikët e lexuar një herë ruhen edhe lokalisht. Herën
+   tjetër lidhja MQTT nis MENJËHERË, pa pritur Firebase-in (auth anonim +
+   leximi zgjatnin 2-5 sekonda). Firebase lexohet gjithsesi në sfond, dhe
+   nëse topikët kanë ndryshuar, lidhja rihapet me ata të rinjtë.          */
+function loadTopics(){
+ /* 1) Provo menjëherë me ata të ruajtur.
+    Ruhen te sessionStorage, JO te localStorage: fshihen vetvetiu kur
+    mbyllet skeda dhe pastrohen nga logout(). Kështu topikët nuk mbeten
+    përgjithmonë në telefon — mbrojtja që kishim kur i hoqëm nga kodi
+    mbetet e paprekur.                                                 */
+ try{
+  const rc=sessionStorage.getItem("topicCmd"), rs=sessionStorage.getItem("topicStatus");
+  if(rc&&rs&&!topicCmd){
+   topicCmd=rc; topicStatus=rs;
+   console.log("Topikët nga sesioni — lidhje e shpejtë");
+   initMQTT();
+  }
+ }catch(e){}
+
+ /* 2) Lexo Firebase-in gjithsesi, për të konfirmuar ose përditësuar */
+ db.ref("mqttConfig").once("value").then(s=>{
+  const c=s.val();
+  console.log("mqttConfig nga Firebase:",c);
+
+  if(c===null||c===undefined){
+   setOnline(false);
+   showFeedback("⚠️ Nyja mqttConfig nuk u gjet");
+   console.error("Nyja 'mqttConfig' nuk ekziston ose leximi u refuzua.\n"+
+    "Kontrollo: 1) emri i nyjes shkruhet saktesisht mqttConfig (me M te madhe)\n"+
+    "           2) rregullat permbajne mqttConfig me .read: auth != null");
+   return;
+  }
+
+  /* Lexim tolerant: pranon çdo emër çelësi, me/pa hapësira, me çdo shkronjë
+     të madhe apo të vogël. Nëse s'gjen emra të njohur, i njeh nga vetë vlera
+     (ajo që përmban "koman" është komanda, ajo me "status" është statusi).  */
+  if(typeof c==="string"){
+   const base=c.replace(/\/+$/,"");
+   topicCmd=base+"/komanda";topicStatus=base+"/statusi";
+  }else{
+   const norm={};
+   Object.keys(c).forEach(k=>{
+    const v=c[k];
+    if(typeof v==="string"&&v.trim())norm[k.trim().toLowerCase()]=v.trim();
+   });
+   const pick=names=>{
+    for(const n of names)if(norm[n])return norm[n];
+    return "";
+   };
+   topicCmd   =pick(["cmd","komanda","topiccmd","command","comand","komand"]);
+   topicStatus=pick(["status","statusi","topicstatus","state","stat"]);
+
+   /* rezervë: njihen nga përmbajtja e vlerës */
+   if(!topicCmd||!topicStatus){
+    Object.values(norm).forEach(v=>{
+     const lv=v.toLowerCase();
+     if(!topicCmd&&(lv.includes("koman")||lv.includes("cmd")||lv.includes("command")))topicCmd=v;
+     if(!topicStatus&&lv.includes("status"))topicStatus=v;
+    });
+   }
+  }
+
+  if(!topicCmd||!topicStatus){
+   setOnline(false);
+   showFeedback("⚠️ Çelësat cmd/status mungojnë");
+   console.error("mqttConfig u lexua, por çelësat s'u gjetën.");
+   console.error("Përmbajtja e plotë:",JSON.stringify(c));
+   console.error("Çelësat e pranishëm:",Object.keys(c));
+   console.error("Nëse lista del bosh, vlerat te Firebase nuk janë RUAJTUR ende:\n"+
+     "te Console shtyp ADD ose Enter pasi shkruan vlerën — kutia me ✕ do të thotë\n"+
+     "që je ende në modalitet redaktimi dhe asgjë s'është ruajtur.");
+   return;
+  }
+
+  console.log("Topikët u ngarkuan ✓");
+  console.log("  komanda:",topicCmd);
+  console.log("  statusi:",topicStatus);
+
+  /* Ruaji për nisjen e shpejtë herën tjetër. Nëse ndryshuan ndaj atyre që
+     u përdorën për lidhjen e menjëhershme, lidhja rihapet me të rinjtë. */
+  try{
+   const vjeter=sessionStorage.getItem("topicCmd");
+   sessionStorage.setItem("topicCmd",topicCmd);
+   sessionStorage.setItem("topicStatus",topicStatus);
+   if(vjeter&&vjeter!==topicCmd&&isMqttConnected){
+    console.log("Topikët ndryshuan — rihapet lidhja");
+    try{mqttClient.disconnect()}catch(e){}
+    isMqttConnected=false;mqttBusy=false;
+   }
+  }catch(e){}
+
+  initMQTT();
+ }).catch(e=>{
+  console.error("mqttConfig — gabim leximi:",e&&e.code,e&&e.message);
+  setOnline(false);
+  showFeedback(e&&e.code==="PERMISSION_DENIED"
+    ?"⚠️ Leximi u refuzua — kontrollo rregullat"
+    :"⚠️ S'u lexuan cilësimet MQTT");
+ });
+}
+/* Dalja: pastron sesionin DHE llogarinë e email-it. Pa daljen nga Firebase,
+   hyrja automatike do ta rihapte app-in menjëherë pas rifreskimit.
+
+   MBROJTJE: nëse Firebase nuk është ngarkuar (pa internet, CDN i bllokuar,
+   ose paraqitja brenda një iframe pa rrjet), dalja duhet të punojë gjithsesi.
+   Pa këtë, thirrja e parë te "firebase" ndërpriste gjithë funksionin dhe
+   butoni DIL nuk bënte asgjë.                                            */
+function logout(){
+ const fbGati = (typeof firebase!=="undefined" && firebase.auth);
+ let u=null;
+ if(fbGati){ try{ u=firebase.auth().currentUser }catch(e){} }
+
+ if(u&&!u.isAnonymous){
+  if(!confirm("Të dalësh nga llogaria?\n\nHerën tjetër do të duhet email-i dhe fjalëkalimi."))return;
+  try{localStorage.removeItem("acc_"+u.uid)}catch(e){}
+  sessionStorage.clear();
+  try{
+   firebase.auth().signOut().finally(()=>location.reload());
+   /* Nëse signOut ngec (pa rrjet), rifresko gjithsesi pas 2 sekondash */
+   setTimeout(()=>location.reload(),2000);
+  }catch(e){location.reload()}
+  return;
+ }
+
+ /* Sesion i mbetur ose Firebase i pandodhur */
+ try{sessionStorage.clear()}catch(e){}
+ if(fbGati){ try{firebase.auth().signOut()}catch(e){} }
+ location.reload();
+}
+
+/* =========================================================================
+   3) TEMA / NAVIGIM
+   ========================================================================= */
+function toggleDarkMode(){
+ document.body.classList.toggle("light");
+ localStorage.setItem("dashTheme",document.body.classList.contains("light")?"light":"dark");
+ syncTheme();
+}
+function syncTheme(){
+ const light=document.body.classList.contains("light");
+ document.getElementById("tp-sun").classList.toggle("on",light);
+ document.getElementById("tp-moon").classList.toggle("on",!light);
+ mirror("theme",light?"E ÇELËT":"E ERRËT");
+}
+if(localStorage.getItem("dashTheme")==="light")document.body.classList.add("light");
+
+/* GUEST: fsheh butonat/tabet, lejon vetëm makinën 3D */
+function applyRoleUI(){
+ document.body.classList.toggle("guest",!isAdmin());
+ if(!isAdmin())go("kontrolli");
+}
+function go(v){
+ if(!isAdmin()&&(v==="telemetria"||v==="serviset"))v="kontrolli";
+ document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="view-"+v));
+ document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.v===v));
+ const el=document.getElementById("view-"+v);if(el)el.scrollTop=0;
+ if(v==="kontrolli"&&window.__resize3D)setTimeout(window.__resize3D,60);
+}
+function svTab(t){
+ ["sherbimet","libri","guest","historiku"].forEach(k=>{
+  document.getElementById("pane-"+k).classList.toggle("on",k===t);
+  document.getElementById("tab-"+k).classList.toggle("on",k===t);
+ });
+ document.getElementById("view-serviset").scrollTop=0;
+}
+function openDrawer(){document.getElementById("drawer").classList.add("on");document.getElementById("scrim").classList.add("on")}
+function closeDrawer(){document.getElementById("drawer").classList.remove("on");document.getElementById("scrim").classList.remove("on")}
+
+/* =========================================================================
+   4) KOMANDAT — IDENTIKE
+   ========================================================================= */
+function showFeedback(t){
+ const e=document.getElementById("feedback");
+ e.textContent=t;e.classList.add("show");
+ clearTimeout(showFeedback.t);showFeedback.t=setTimeout(()=>e.classList.remove("show"),1800)
+}
+function toggleKey(){sendCommand(isKeyActive?"KEY_OFF":"KEY_ON")}
+
+/* =========================================================================
+   MBYLLJE TOTALE — dy mënyra
+   1) E SIGURT (parazgjedhje): një komandë e vetme, ESP32-ja e kryen vetë
+      gjithë sekuencën. Punon edhe nëse telefoni fiket në mes.
+   2) HAP PAS HAPI: aplikacioni dërgon komandat atomike me radhë. Sheh
+      ecurinë në ekran, por telefoni duhet të mbetet i hapur.
+   ========================================================================= */
+let mtNeProces=false;
+
+function mbylljeTotale(){
+ if(mtNeProces){showFeedback("⏳ Mbyllja është në ecuri...");return}
+ const hapPasHapi=localStorage.getItem("mtHapPasHapi")==="1";
+ if(!confirm("A je i sigurt që do të bësh Mbyllje Totale?\n\n"+
+   (hapPasHapi?"Mënyra: HAP PAS HAPI\nMos e mbyll aplikacionin gjatë procesit."
+              :"Mënyra: E SIGURT\nMund ta mbyllësh telefonin — makina e vazhdon vetë.")))return;
+ if(hapPasHapi)mbylljeHapPasHapi();
+ else sendCommand("ALL_CLOSE");
+}
+
+/* Sekuenca e orkestruar nga aplikacioni */
+async function mbylljeHapPasHapi(){
+ if(!topicCmd){showFeedback("⚠️ MQTT s'është gati");return}
+ mtNeProces=true;
+ const b=document.getElementById("btn-allclose");
+ const prit=ms=>new Promise(r=>setTimeout(r,ms));
+ const hap=(cmd,txt,ms)=>{
+  sendCommand(cmd);
+  showFeedback(txt);
+  if(b)b.querySelector(".lbl").textContent=txt;
+  return prit(ms);
+ };
+ try{
+  const tXhamat=parseInt(localStorage.getItem("tXhamat")||"6000",10);
+  await hap("KUADRI_ON",   "1/5 Kuadri...",        3000);
+  await hap("SUNROOF_RAW", "2/5 Tavani...",        1200);
+  await hap("WINDOWS_RAW", "3/5 Xhamat...",        tXhamat+1500);
+  /* prit sa të mbushen 8s nga pulsi i tavanit */
+  const mbetur=Math.max(0, 8000-(1200+tXhamat+1500));
+  if(mbetur>0)await prit(mbetur);
+  await hap("KUADRI_OFF",  "4/5 Fik kuadrin...",   1500);
+  await hap("LOCK",        "5/5 Kyç dyert...",     1200);
+  showFeedback("✅ Mbyllja totale përfundoi");
+  buzz([30,60,30]);
+ }catch(e){
+  showFeedback("⚠️ Sekuenca u ndërpre");
+ }finally{
+  mtNeProces=false;
+  if(b)b.querySelector(".lbl").textContent="MBYLLJE TOTALE";
+ }
+}
+
+/* =========================================================================
+   SIGURIA E XHAMAVE DHE TAVANIT
+   Të njëjtin konfirmim si MBYLLJA TOTALE. Arsyeja është fizike:
+   këto dy komanda lëvizin motorë realë. Nëse dikush ka dorën te xhami,
+   ose ka diçka mbi tavan, një prekje e rastësishme në xhep bën dëm.
+   Nuk ndryshon ASGJË te komandat — vetëm shtohet pyetja para dërgimit.
+   ========================================================================= */
+function xhamatSiguri(){
+ const t=parseInt(localStorage.getItem("tXhamat")||"6000",10);
+ if(!confirm("A je i sigurt që do të mbyllësh XHAMAT?\n\n"+
+   "Motorët do të punojnë "+(t/1000).toFixed(1)+" sekonda.\n"+
+   "Sigurohu që askush nuk ka duart te xhamat."))return;
+ sendCommand("WINDOWS");
+}
+
+function tavaniSiguri(){
+ if(!confirm("A je i sigurt që do të lëvizësh TAVANIN?\n\n"+
+   "Sigurohu që nuk ka gjë mbi tavan dhe askush nuk ka duart aty."))return;
+ sendCommand("SUNROOF");
+}
+
+function toggleMenyraMT(){
+ const v=localStorage.getItem("mtHapPasHapi")==="1"?"0":"1";
+ localStorage.setItem("mtHapPasHapi",v);
+ syncMenyraMT();
+ showFeedback(v==="1"?"🔢 Mbyllja: hap pas hapi":"🛡️ Mbyllja: e sigurt");
+}
+/* =========================================================================
+   TELEGRAM BOT — cilesimet ruhen te Firebase (telegramConfig/)
+   SIGURIA: tokeni shkruhet nga app-i por NUK lexohet dot prej tij
+   (.read=false te rregullat). Vetem Cloud Function e lexon nga serveri.
+   Prandaj as DevTools, as kodi publik nuk e nxjerrin dot.
+   ========================================================================= */
+function setTgToken(){
+ if(!needAdmin())return;
+ const t=prompt("Tokeni i Telegram-bot-it\n(merret nga @BotFather)\n\n"+
+   "Formati: 1234567890:AAxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n"+
+   "Ruhet i mbyllur — nuk lexohet dot nga aplikacioni.","");
+ if(t===null)return;
+ const v=String(t).trim();
+ if(!v){ if(confirm("Fusha bosh — të fshihet tokeni ekzistues?")){
+    db.ref("telegramConfig/token").remove();
+    db.ref("telegramConfig/tokenSet").set(false);
+    syncTg();showFeedback("🗑️ Tokeni u fshi");} return; }
+ if(!/^\d{6,}:[A-Za-z0-9_-]{30,}$/.test(v)){
+  alert("Token i pavlefshëm.\nDuhet: numra, dy pika, pastaj vargu i gjatë.");return}
+ /* Shkruaj VECMAS: update() mbi nyjen prind kerkon leje mbi vete prindin,
+    e cila s'ekziston (vetem femijet kane .write) -> "permission denied". */
+ db.ref("telegramConfig/token").set(v)
+  .then(()=>db.ref("telegramConfig/tokenSet").set(true))
+  .then(()=>{syncTg();showFeedback("🔐 Tokeni u ruajt")})
+  .catch(e=>alert("Nuk u ruajt: "+e.message));
+}
+function setTgChat(){
+ if(!needAdmin())return;
+ db.ref("telegramConfig/chatId").once("value").then(s=>{
+  const cur=s.val()||"";
+  const v=prompt("Chat ID i Telegram-it\n\nMerre duke i shkruar @userinfobot\n"+
+    "Grupet e kanë me minus, p.sh. -1001234567890:",cur);
+  if(v===null)return;
+  const c=String(v).trim();
+  if(!/^-?\d{5,}$/.test(c)){alert("Chat ID duhet të jetë numër.");return}
+  db.ref("telegramConfig/chatId").set(c)
+   .then(()=>{syncTg();showFeedback("💬 Chat ID u ruajt")});
+ });
+}
+function setTgPrag(){
+ if(!needAdmin())return;
+ db.ref("telegramConfig/prag").once("value").then(s=>{
+  const cur=s.val()||200;
+  const v=prompt("Pragu i servisit në orë pune\n\nKur totali e kalon:\n• vlera bëhet e kuqe dhe pulson në app\n• boti dërgon njoftim (nëse është vendosur)",cur);
+  if(v===null)return;
+  const n=parseFloat(String(v).replace(",","."));
+  if(!isFinite(n)||n<=0){alert("Vlerë e pavlefshme.");return}
+  db.ref("telegramConfig/prag").set(n)
+   .then(()=>{syncTg();showFeedback("🔔 Pragu: "+n+" orë")});
+ });
+}
+/* =========================================================================
+   BLE — hyrja me beacon
+   ========================================================================= */
+let bleOn=false, bleMacRuajtur="", blePragRuajtur=-60, bleSkanimPret=false, bleKycOn=false;
+/* Deklarohen KETU (jo me poshte) qe te jene te gatshme para se ndonje
+   funksion i dritares se beacon-eve te thirret nga nje prekje. */
+let bleSlotPerCaktim=-1, bleSkanimTimer=null, bleGjetjet=[], bleFaqetPritura=null;
+
+function syncBle(){
+ mirror("blegjendje", bleOn?"AKTIVE":"JOAKTIVE", bleOn?"green":"gray");
+ mirror("blebtn", bleOn?"ÇAKTIVIZO HAPJEN":"AKTIVIZO HAPJEN");
+ mirror("blemac", bleMacRuajtur||"— zgjidh —", bleMacRuajtur?"green":"orange");
+ mirror("blepragu", blePragRuajtur+" dBm");
+}
+
+function bleToggle(){
+ if(!needAdmin())return;
+ if(!bleOn&&!bleNumRegj()){alert("Së pari regjistro të paktën një beacon te 'BEACON-ËT'.");return}
+ bleOn=!bleOn;
+ sendCommand(bleOn?"BLE_ON":"BLE_OFF");
+ syncBle();
+ showFeedback(bleOn?"🔓 Hapja automatike u aktivizua":"📴 Hapja u çaktivizua");
+}
+
+/* Lista e beacon-eve te regjistruar */
+let bleSlots=[{m:"",n:""},{m:"",n:""},{m:"",n:""},{m:"",n:""}];
+
+function bleNumRegj(){return bleSlots.filter(x=>x.m&&x.m.length>=11).length}
+
+function bleSyncLista(){
+ const n=bleNumRegj();
+ if(!n){mirror("blemac","— asnjë —","orange");return}
+ const emrat=bleSlots.filter(x=>x.m).map(x=>x.n||x.m.slice(-5)).join(", ");
+ mirror("blemac",n+" ("+emrat+")","green");
+}
+
+/* =========================================================================
+   DRITARJA E BEACON-EVE
+   Më parë kjo ishte një zinxhir dritaresh 'prompt'. Në iPhone, kur aplikacioni
+   hapet nga ekrani kryesor (standalone), Safari e bllokon prompt-in e dytë
+   nëse nuk vjen drejtpërdrejt nga një prekje — dhe prompt-i i listës vinte nga
+   një mesazh MQTT, jo nga gishti. Prandaj shtypje numrin dhe pastaj nuk dilte
+   asgjë. Tani gjithçka bëhet me butona brenda një dritareje të vërtetë.
+   ========================================================================= */
+function bOpen(){document.getElementById("bScrim").classList.add("on")}
+function bClose(){
+ document.getElementById("bScrim").classList.remove("on");
+ bleSkanimPret=false;bleSlotPerCaktim=-1;
+ clearTimeout(bleSkanimTimer);
+}
+
+function esc(s){
+ return String(s==null?"":s).replace(/[&<>"']/g,c=>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ===================================================================
+   MENAXHIMI I PËRDORUESVE — nga telefoni, pa Firebase Console
+   -------------------------------------------------------------------
+   Siguria nuk qëndron këtu, por te rregullat e Firebase:
+     lejuar/       -> lexohet e plotë VETËM nga admin
+     lejuar/<uid>  -> shkruhet VETËM nga admin ('.validate' kufizon fushat)
+     emailUsers/   -> secili shkruan VETËM nyjen e vet (email + datë)
+   Edhe nëse dikush e ndryshon këtë JS nga Console i shfletuesit, Firebase
+   e refuzon shkrimin. Prandaj asnjë kontroll këtu nuk është "mbrojtje" —
+   janë vetëm rehati për ndërfaqen.
+   =================================================================== */
+let usrTeGjithe={};   /* lejuar/      */
+let usrKerkesa={};    /* emailUsers/  */
+
+function uOpen(){document.getElementById("uScrim").classList.add("on")}
+function uClose(){document.getElementById("uScrim").classList.remove("on")}
+
+/* Numëruesit te karta e CILËSIMEVE — sync i heshtur */
+function usrSync(){
+ if(sessionStorage.getItem("role")!=="admin")return;
+ db.ref("lejuar").once("value").then(s=>{
+  usrTeGjithe=s.val()||{};
+  mirror("usrnum",String(Object.keys(usrTeGjithe).length));
+  return db.ref("emailUsers").once("value");
+ }).then(s=>{
+  usrKerkesa=s?(s.val()||{}):{};
+  const pret=Object.keys(usrKerkesa).filter(u=>!usrTeGjithe[u]).length;
+  mirror("usrpret",pret>0?String(pret):"—");
+ }).catch(()=>{
+  mirror("usrnum","—");mirror("usrpret","—");
+ });
+}
+
+function usrLista(){
+ if(!needAdmin())return;
+ document.getElementById("uTitle").textContent="PËRDORUESIT";
+ document.getElementById("uSub").textContent="Prek një përdorues për ta ndryshuar";
+ document.getElementById("uBody").innerHTML='<div class="bwait">Duke lexuar…</div>';
+ uOpen();
+
+ db.ref("lejuar").once("value").then(s=>{
+  usrTeGjithe=s.val()||{};
+  return db.ref("emailUsers").once("value");
+ }).then(s=>{
+  usrKerkesa=s.val()||{};
+  usrVizato();
+ }).catch(e=>{
+  document.getElementById("uBody").innerHTML=
+   '<div class="uempty">Nuk u lexua dot lista.<br>'+
+   'Sigurohu që rregullat e reja janë ngarkuar te Firebase.</div>';
+ });
+}
+
+function usrVizato(){
+ const imi=(authUser&&authUser.uid)||"";
+ let h="";
+
+ /* --- KËRKESAT E REJA: te emailUsers por jo te lejuar --- */
+ const pret=Object.keys(usrKerkesa).filter(u=>!usrTeGjithe[u]);
+ if(pret.length){
+  h+='<div class="usec">KËRKESA TË REJA ('+pret.length+')</div>';
+  pret.forEach(uid=>{
+   const e=(usrKerkesa[uid]||{}).email||"—";
+   h+='<div class="brow">'+
+      '<div class="bn" style="background:rgba(255,159,10,.16);color:var(--orange)">!</div>'+
+      '<div class="bi"><div class="bt">'+esc(e)+'</div>'+
+      '<div class="bs">'+esc(uid.slice(0,14))+'…</div></div>'+
+      '<button class="bx ok" onclick="usrAprovo(\''+esc(uid)+'\')">APROVO</button>'+
+      '<button class="bx" onclick="usrRefuzo(\''+esc(uid)+'\')">FSHI</button></div>';
+  });
+ }
+
+ /* --- TË MIRATUARIT --- */
+ const uids=Object.keys(usrTeGjithe);
+ h+='<div class="usec">ME AKSES ('+uids.length+')</div>';
+ if(!uids.length){
+  h+='<div class="uempty">Asnjë përdorues.</div>';
+ }else{
+  uids.forEach(uid=>{
+   const v=usrTeGjithe[uid]||{};
+   const adm=v.role==="admin";
+   const blk=v.bllokuar===true;
+   const vet=(uid===imi);
+   const em=(usrKerkesa[uid]||{}).email||"";
+   h+='<div class="brow'+(blk?" blk":"")+'">'+
+      '<div class="bn"'+(adm?'':' style="background:rgba(255,255,255,.06);color:var(--sub2)"')+'>'+
+       (adm?"A":"G")+'</div>'+
+      '<div class="bi"><div class="bt">'+esc(v.name||em||"PA EMËR")+
+       (vet?' <span style="color:var(--accent);font-size:9px">(ti)</span>':'')+'</div>'+
+      '<div class="bs">'+esc(em||uid.slice(0,14)+"…")+'</div></div>'+
+      '<span class="utag '+(blk?"blo":(adm?"adm":"gst"))+'">'+
+       (blk?"BLLOKUAR":(adm?"ADMIN":"GUEST"))+'</span>'+
+      '<button class="bx warn" onclick="usrHap(\''+esc(uid)+'\')">···</button></div>';
+  });
+ }
+ document.getElementById("uBody").innerHTML=h;
+}
+
+/* Menuja e një përdoruesi */
+function usrHap(uid){
+ const v=usrTeGjithe[uid]||{};
+ const adm=v.role==="admin";
+ const blk=v.bllokuar===true;
+ const vet=(authUser&&authUser.uid===uid);
+ const em=(usrKerkesa[uid]||{}).email||"";
+ document.getElementById("uTitle").textContent=v.name||em||"PËRDORUESI";
+ document.getElementById("uSub").textContent=uid;
+ let h="";
+ if(vet){
+  h+='<div class="uempty" style="color:var(--orange)">⚠️ Kjo është llogaria jote.<br>'+
+     'Nëse ia heq të drejtat, do të dalësh jashtë dhe do të duhet Firebase Console.</div>';
+ }
+ h+='<div class="brow" onclick="usrEmri(\''+esc(uid)+'\')">'+
+    '<div class="bi"><div class="bt">NDRYSHO EMRIN</div>'+
+    '<div class="bs">'+esc(v.name||"pa emër")+'</div></div></div>';
+ h+='<div class="brow" onclick="usrRol(\''+esc(uid)+'\','+(adm?'false':'true')+')">'+
+    '<div class="bi"><div class="bt">'+(adm?"BËJE GUEST":"BËJE ADMIN")+'</div>'+
+    '<div class="bs">tani: '+(adm?"admin":"guest")+'</div></div></div>';
+ h+='<div class="brow" onclick="usrBlloko(\''+esc(uid)+'\','+(blk?'false':'true')+')">'+
+    '<div class="bi"><div class="bt">'+(blk?"ÇBLLOKO":"BLLOKO PËRKOHËSISHT")+'</div>'+
+    '<div class="bs">'+(blk?"hyrja është e ndaluar":"e mban në listë, ndalon hyrjen")+'</div></div></div>';
+ h+='<div class="brow" onclick="usrFshi(\''+esc(uid)+'\')">'+
+    '<div class="bi"><div class="bt" style="color:var(--danger)">FSHI PËRFUNDIMISHT</div>'+
+    '<div class="bs">e heq nga lista</div></div></div>';
+ h+='<div class="brow" onclick="usrLista()" style="margin-top:12px">'+
+    '<div class="bi"><div class="bt">‹ KTHEHU</div></div></div>';
+ document.getElementById("uBody").innerHTML=h;
+}
+
+/* ---- veprimet ---- */
+function usrRuaj(uid,obj,msg){
+ db.ref("lejuar/"+uid).update(obj)
+  .then(()=>{showFeedback(msg);usrLista();usrSync()})
+  .catch(()=>alert("Nuk u ruajt. Kontrollo rregullat e Firebase."));
+}
+
+function usrAprovo(uid){
+ const em=(usrKerkesa[uid]||{}).email||"";
+ const emri=prompt("Emri i përdoruesit (si do të duket në app):",
+                   em?em.split("@")[0]:"");
+ if(emri===null)return;
+ db.ref("lejuar/"+uid).set({
+  role:"guest",name:(emri||"").slice(0,40)||"Përdorues",
+  shtuar:Date.now()
+ }).then(()=>{showFeedback("✅ U aprovua si GUEST");usrLista();usrSync()})
+  .catch(()=>alert("Nuk u ruajt. Kontrollo rregullat."));
+}
+
+function usrRefuzo(uid){
+ if(!confirm("Ta fshij këtë kërkesë?\n\nLlogaria mbetet e krijuar, por pa akses.\nMund të rikërkojë duke hyrë përsëri."))return;
+ db.ref("emailUsers/"+uid).remove()
+  .then(()=>{showFeedback("🗑️ Kërkesa u fshi");usrLista();usrSync()})
+  .catch(()=>alert("Nuk u fshi. Kontrollo rregullat."));
+}
+
+function usrEmri(uid){
+ const v=usrTeGjithe[uid]||{};
+ const n=prompt("Emri i ri:",v.name||"");
+ if(n===null)return;
+ usrRuaj(uid,{name:(n||"").slice(0,40)},"✏️ Emri u ndryshua");
+}
+
+function usrRol(uid,beAdmin){
+ if(beAdmin){
+  if(!confirm("KUJDES\n\nAdmini mund të:\n• nisë dhe fikë makinën\n• ndryshojë çdo cilësim\n• shtojë e heqë përdorues të tjerë\n• të heqë EDHE TY\n\nTë vazhdoj?"))return;
+ }else if(authUser&&authUser.uid===uid){
+  if(!confirm("Po i heq të drejtat e adminit VETES.\n\nDo të dalësh jashtë menjëherë dhe do të duhet\nFirebase Console për t'i rikthyer.\n\nTë vazhdoj?"))return;
+ }
+ usrRuaj(uid,{role:beAdmin?"admin":"guest"},beAdmin?"👑 U bë ADMIN":"👤 U bë GUEST");
+}
+
+function usrBlloko(uid,blo){
+ if(blo&&authUser&&authUser.uid===uid){
+  if(!confirm("Po bllokon VETEN.\n\nDo të dalësh jashtë dhe nuk hyn dot më\npa Firebase Console.\n\nTë vazhdoj?"))return;
+ }
+ usrRuaj(uid,{bllokuar:blo},blo?"🚫 U bllokua":"✅ U çbllokua");
+}
+
+function usrFshi(uid){
+ const v=usrTeGjithe[uid]||{};
+ if(authUser&&authUser.uid===uid){
+  if(!confirm("Po fshin LLOGARINË TËNDE nga lista.\n\nDo të mbetesh jashtë dhe do të duhet\nFirebase Console për të hyrë përsëri.\n\nTë vazhdoj?"))return;
+ }else if(!confirm("Fshi përfundimisht \""+(v.name||uid.slice(0,10))+"\"?")) return;
+ db.ref("lejuar/"+uid).remove()
+  .then(()=>db.ref("emailUsers/"+uid).remove().catch(()=>{}))
+  .then(()=>{showFeedback("🗑️ U fshi");usrLista();usrSync()})
+  .catch(()=>alert("Nuk u fshi. Kontrollo rregullat."));
+}
+
+/* Shtim me UID të ngjitur — për rastin kur s'ka kërkesë automatike */
+function usrShtoManual(){
+ if(!needAdmin())return;
+ const uid=(prompt("Ngjit KODIN (UID) e përdoruesit:\n\n"+
+   "Personi e merr nga ekrani \"Llogaria pret miratim\"\n"+
+   "pasi provon të hyjë me email-in e vet.")||"").trim();
+ if(!uid)return;
+ if(uid.length<20||/[^A-Za-z0-9]/.test(uid)){
+  alert("Ky nuk duket si UID i vlefshëm.\nDuhet ~28 shkronja dhe numra, pa hapësira.");return;
+ }
+ const emri=(prompt("Emri i tij (si do të duket në app):")||"").trim();
+ if(!emri)return;
+ db.ref("lejuar/"+uid).set({
+  role:"guest",name:emri.slice(0,40),shtuar:Date.now()
+ }).then(()=>{showFeedback("✅ U shtua si GUEST");usrLista();usrSync()})
+  .catch(()=>alert("Nuk u ruajt. Kontrollo rregullat e Firebase."));
+}
+
+/* Pamja 1 — lista e beacon-ëve të regjistruar */
+function bleLista(){
+ if(!needAdmin())return;
+ bleSlotPerCaktim=-1;bleSkanimPret=false;
+ document.getElementById("bTitle").textContent="BEACON-ËT";
+ document.getElementById("bSub").textContent="Deri në 4 beacon-e — çelësa, orë ose byzylykë";
+ document.getElementById("bAct").style.display="";
+ document.getElementById("bGo").style.display="none";
+
+ let h="";
+ bleSlots.forEach((b,i)=>{
+  if(b.m){
+   h+='<div class="brow"><div class="bn">'+(i+1)+'</div>'+
+      '<div class="bi" onclick="bZgjidhVend('+i+')">'+
+        '<div class="bt">'+esc(b.n||"PA EMËR")+'</div>'+
+        '<div class="bs">'+esc(b.m)+'</div></div>'+
+      '<button class="bx" onclick="bFshi('+i+')">FSHI</button></div>';
+  }else{
+   h+='<div class="brow free" onclick="bZgjidhVend('+i+')">'+
+      '<div class="bn">'+(i+1)+'</div>'+
+      '<div class="bi"><div class="bt">— vend i lirë —</div>'+
+      '<div class="bs">prek për të shtuar një beacon</div></div></div>';
+  }
+ });
+ document.getElementById("bBody").innerHTML=h;
+ bOpen();
+}
+
+function bFshi(i){
+ if(!bleSlots[i].m)return;
+ if(!confirm("Fshi beacon-in \""+(bleSlots[i].n||bleSlots[i].m)+"\"?"))return;
+ if(!sendCommand("BLE_DEL:"+i))return;
+ bleSlots[i]={m:"",n:""};
+ localStorage.setItem("bleSlots",JSON.stringify(bleSlots));
+ bleSyncLista();showFeedback("🗑️ Beacon-i u fshi");
+ bleLista();
+}
+
+/* Pamja 2 — zgjodhe vendin, tani skanohet */
+
+function bZgjidhVend(i){
+ bleSlotPerCaktim=i;bleIshteThelle=false;
+ document.getElementById("bTitle").textContent="VENDI "+(i+1);
+ document.getElementById("bSub").textContent="Mbaje pajisjen pranë makinës dhe shtyp KËRKO";
+ const g=document.getElementById("bGo");
+ g.style.display="";g.textContent="KËRKO PAJISJE";g.onclick=()=>bKerko(false);
+ document.getElementById("bBody").innerHTML=
+  '<div class="msync"><span>Pajisja duhet të jetë <b>e ndezur</b> dhe brenda '+
+  'pak metrash nga makina. Kërkimi zgjat rreth 5 sekonda.</span></div>'+
+  '<div class="msync" style="background:rgba(255,159,10,.08);border-color:rgba(255,159,10,.22)">'+
+  '<span>Po provon me një <b>orë</b>? Fike Bluetooth-in te telefoni së pari — '+
+  'shumica e orëve nuk transmetojnë fare kur janë të lidhura me telefonin.</span></div>';
+}
+
+function bKerko(thelle){
+ if(!isMqttConnected){alert("Nuk ka lidhje me makinën.");return}
+ if(bleSlotPerCaktim<0){bleLista();return}
+ bleSkanimPret=true;bleFaqetPritura=null;bleGjetjet=[];bleIshteThelle=!!thelle;
+ document.getElementById("bGo").style.display="none";
+ document.getElementById("bBody").innerHTML=
+  '<div class="bwait"><div class="spin"></div>'+
+  '<div class="t">Duke kërkuar pajisje...</div>'+
+  '<div class="s">'+(thelle?"kërkim i thellë — 12 sekonda":"rreth 5 sekonda")+'</div></div>';
+ if(!sendCommand(thelle?"BLE_SCAN2":"BLE_SCAN")){bleSkanimPret=false;bleLista();return}
+ clearTimeout(bleSkanimTimer);
+ bleSkanimTimer=setTimeout(()=>{
+  if(!bleSkanimPret)return;
+  bleSkanimPret=false;
+  document.getElementById("bBody").innerHTML=
+   '<div class="bwait"><div class="t">Makina nuk u përgjigj</div>'+
+   '<div class="s">Kontrollo lidhjen dhe provo sërish</div></div>';
+  document.getElementById("bGo").style.display="";
+ },thelle?30000:20000);
+}
+let bleIshteThelle=false;
+
+/* Faqet vijnë veç e veç nga ESP32-shi dhe grumbullohen këtu */
+
+function bleShfaqListen(lista,faqe,total){
+ if(!bleSkanimPret)return;
+
+ /* firmware i vjetër: pa numër faqeje — trajtohet si listë e vetme */
+ if(faqe===undefined){bleGjetjet=lista||[];bleFundiSkanimit();return}
+
+ bleFaqetPritura=total;
+ (lista||[]).forEach(d=>{
+  if(!bleGjetjet.some(x=>x.m===d.m))bleGjetjet.push(d);
+ });
+ if(faqe+1>=total)bleFundiSkanimit();
+}
+
+function bleFundiSkanimit(){
+ bleSkanimPret=false;clearTimeout(bleSkanimTimer);
+ const lista=bleGjetjet;
+ if(!lista.length){
+  document.getElementById("bBody").innerHTML=
+   '<div class="bwait"><div class="t">Nuk u gjet asnjë pajisje</div>'+
+   '<div class="s">Sigurohu që beacon-i është i ndezur dhe afër</div></div>'+
+   (bleIshteThelle?"":
+    '<div class="msync"><span>Nëse po provon me një <b>orë</b>: shkëpute nga '+
+    'telefoni (Bluetooth OFF te telefoni) — orët nuk transmetojnë kur janë '+
+    'të lidhura. Pastaj provo <b>KËRKIM I THELLË</b>.</span></div>');
+  document.getElementById("bGo").style.display="";
+  bSetGo();
+  return;
+ }
+ lista.sort((a,b)=>b.r-a.r);
+ document.getElementById("bSub").textContent="Prek pajisjen tënde — më i forti është i pari";
+ let h="";
+ lista.forEach((d,i)=>{
+  const r=Number(d.r);
+  const kl=r>=-60?"s3":(r>=-80?"s2":"s1");
+  const dist=r>=-55?"shumë afër":(r>=-70?"afër":(r>=-85?"mesatare":"larg"));
+  /* t = lloji i adresës: 1 ose 3 do të thotë e rastësishme (ndërrohet vetë) */
+  const rast=(d.t===1||d.t===3);
+  h+='<div class="brow" onclick="bCakto('+i+')">'+
+     '<div class="bn">'+(i+1)+'</div>'+
+     '<div class="bi"><div class="bt">'+esc(d.n&&d.n.trim()?d.n:"(pa emër)")+
+       (rast?' <span style="color:var(--orange);font-size:9px">⚠ e rastësishme</span>':'')+'</div>'+
+     '<div class="bs">'+esc(d.m)+' · '+dist+'</div></div>'+
+     '<div class="bsig '+kl+'">'+r+'</div></div>';
+ });
+ if(lista.some(d=>d.t===1||d.t===3)){
+  h+='<div class="msync"><span>Pajisjet me <b>⚠ e rastësishme</b> e ndërrojnë '+
+     'adresën çdo 15 minuta. Nëse zgjedh një të tillë, hapja do të pushojë '+
+     'së punuari pas pak kohe.</span></div>';
+ }
+ document.getElementById("bBody").innerHTML=h;
+ document.getElementById("bGo").style.display="";
+ bSetGo();
+}
+
+/* Butoni ndryshon sipas asaj që sapo u provua */
+function bSetGo(){
+ const g=document.getElementById("bGo");
+ if(bleIshteThelle){g.textContent="KËRKO SËRISH";g.onclick=()=>bKerko(true)}
+ else{g.textContent="KËRKIM I THELLË (12s)";g.onclick=()=>bKerko(true)}
+}
+
+/* Pamja 3 — emri; prompt-i këtu vjen nga prekja, ndaj lejohet nga iOS */
+function bCakto(i){
+ const d=bleGjetjet[i];if(!d)return;
+ const mac=String(d.m||"").toLowerCase();
+ if(mac.length<11){alert("Adresë e pavlefshme.");return}
+ if(d.t===1||d.t===3){
+  if(!confirm("⚠️ KUJDES\n\nKjo pajisje përdor adresë të RASTËSISHME — "+
+    "e ndërron vetë çdo 10-15 minuta.\n\nHapja automatike do të punojë tani, "+
+    "por do të pushojë brenda pak kohe.\n\nPërdore vetëm PËR PROVË.\n\nTë vazhdoj?"))return;
+ }
+ const sug=d.n&&d.n.trim()?d.n.trim().toUpperCase():"";
+ const emri=prompt("Emri i pronarit të këtij beacon-i:\n(shfaqet te njoftimet)",sug||"JON");
+ if(emri===null)return;
+ const em=String(emri).trim().toUpperCase().replace(/[^A-ZÇË0-9 ]/g,"").slice(0,12);
+ if(!sendCommand("BLE_MAC:"+bleSlotPerCaktim+":"+mac+":"+em))return;
+ bleSlots[bleSlotPerCaktim]={m:mac,n:em};
+ bleMacRuajtur=bleSlots[0].m||mac;
+ localStorage.setItem("bleSlots",JSON.stringify(bleSlots));
+ bleSyncLista();
+ showFeedback("✅ "+(em||mac)+" u regjistrua");
+ document.getElementById("bGo").textContent="KËRKO PAJISJE";
+ bleLista();
+}
+
+function bleKycToggle(){
+ if(!needAdmin())return;
+ if(!bleNumRegj()){alert("Së pari regjistro të paktën një beacon.");return}
+ bleKycOn=!bleKycOn;
+ sendCommand(bleKycOn?"BLEK_ON":"BLEK_OFF");
+ mirror("blekyc",bleKycOn?"AKTIVE":"JOAKTIVE",bleKycOn?"green":"gray");
+ mirror("blekycbtn",bleKycOn?"ÇAKTIVIZO KYÇJEN":"AKTIVIZO KYÇJEN");
+ showFeedback(bleKycOn?"🔐 Kyçja automatike u aktivizua":"🔓 U çaktivizua");
+}
+
+function bleSetRssiLarg(){
+ if(!needAdmin())return;
+ const cur=localStorage.getItem("blePragLarg")||"-80";
+ const v=prompt("Distanca e kyçjes (RSSI në dBm)\n\n"+
+   "Duhet MË E VOGËL se pragu i afrimit ("+blePragRuajtur+" dBm),\n"+
+   "që makina të mos kyçet e shkyçet vazhdimisht.\n\n"+
+   "-70 ≈ 5-7 m\n-80 ≈ 10-15 m  ← e rekomanduar\n-90 ≈ shumë larg",cur);
+ if(v===null)return;
+ const n=parseInt(v,10);
+ if(isNaN(n)||n>=0||n<-99){alert("Vendos numër ndërmjet -1 dhe -99.");return}
+ if(n>blePragRuajtur-10){
+  if(!confirm("Kujdes: kjo vlerë është shumë afër pragut të afrimit.\n"+
+    "Makina mund të kyçet e shkyçet vazhdimisht.\n\nTë vazhdoj?"))return;
+ }
+ localStorage.setItem("blePragLarg",n);
+ sendCommand("BLE_RLARG:"+n);
+ mirror("blepraglarg",n+" dBm");
+ showFeedback("📏 Largimi: "+n+" dBm");
+}
+
+function bleSetSek(){
+ if(!needAdmin())return;
+ const cur=localStorage.getItem("bleSek")||"20";
+ const v=prompt("Sa sekonda pa u parë beacon-i para se të kyçet?\n\n"+
+   "Më e vogël = kyçet më shpejt, por rrezik kyçjeje të parakohshme.\n"+
+   "Vlera: 5–300 sekonda",cur);
+ if(v===null)return;
+ const n=parseInt(v,10);
+ if(isNaN(n)||n<5||n>300){alert("Vendos numër ndërmjet 5 dhe 300.");return}
+ localStorage.setItem("bleSek",n);
+ sendCommand("BLE_SEK:"+n);
+ mirror("blesek",n+" s");
+ showFeedback("⏱️ Pritja: "+n+" s");
+}
+
+/* Sa rri e shkyçur nëse thjesht kalove pa e përdorur makinën */
+function bleSetRikyc(){
+ if(!needAdmin())return;
+ const cur=localStorage.getItem("bleRikyc")||"60";
+ const v=prompt("Nëse dyert shkyçen me beacon por NUK e hap derën dhe NUK e "+
+   "ndez motorrin, pas sa sekondash të kyçet vetë?\n\n"+
+   "Kjo të mbron kur thjesht kalon pranë makinës.\n"+
+   "Anulohet menjëherë sapo hapet dera ose ndizet motorri.\n\n"+
+   "Vlera: 15–600 sekonda",cur);
+ if(v===null)return;
+ const n=parseInt(v,10);
+ if(isNaN(n)||n<15||n>600){alert("Vendos numër ndërmjet 15 dhe 600.");return}
+ localStorage.setItem("bleRikyc",n);
+ sendCommand("BLE_RIKYC:"+n);
+ mirror("blerikyc",n+" s");
+ showFeedback("🔒 Kyçje pas "+n+" s");
+}
+
+function bleSetMinuta(){
+ if(!needAdmin())return;
+ const cur=localStorage.getItem("bleMin")||"5";
+ const v=prompt("Sa minuta të rrijë çelësi i ndezur pasi shkyçen dyert?\n\n"+
+   "Kjo është koha që ke për të hyrë dhe ndezur makinën me butonin fizik.\n"+
+   "Nëse motori ndizet, afati anulohet vetvetiu.\n\n"+
+   "Vlera: 1–30 minuta",cur);
+ if(v===null)return;
+ const n=parseInt(v,10);
+ if(isNaN(n)||n<1||n>30){alert("Vendos një numër ndërmjet 1 dhe 30.");return}
+ localStorage.setItem("bleMin",n);
+ sendCommand("BLE_MIN:"+n);
+ mirror("blemin",n+" min");
+ showFeedback("⏱️ Çelësi rri "+n+" minuta");
+}
+
+/* KALIBRIMI — ndez përditësimin e shpeshtë të sinjalit për 3 minuta.
+   Pa këtë, statusi vjen çdo 2 minuta dhe s'e sheh dot sinjalin të lëvizë.
+   Me afat, sepse dërgimi çdo 3s gjithë ditën do të hante ~250 MB/muaj. */
+let bleKalTimer=null;
+function bleKalibro(){
+ if(!needAdmin())return;
+ if(!sendCommand("BLE_KAL"))return;
+ showFeedback("📡 Kalibrimi: 3 minuta");
+ let mbetur=180;
+ clearInterval(bleKalTimer);
+ bleKalTimer=setInterval(()=>{
+  mbetur-=1;
+  if(mbetur<=0){clearInterval(bleKalTimer);mirror("blekal","");return}
+  mirror("blekal",mbetur+"s");
+ },1000);
+ mirror("blekal","180s");
+}
+
+function bleSetRssi(){
+ if(!needAdmin())return;
+ const v=prompt("Distanca e aktivizimit (RSSI në dBm)\n\n"+
+   "-50 ≈ 1 m (shumë afër)\n"+
+   "-60 ≈ 2-3 m  ← e rekomanduar\n"+
+   "-70 ≈ 5-7 m\n"+
+   "-80 ≈ 10-15 m\n\n"+
+   "Sa më afër zeros, aq më afër duhet të jesh:",blePragRuajtur);
+ if(v===null)return;
+ const n=parseInt(v,10);
+ if(isNaN(n)||n>=0||n<-99){alert("Vendos një numër ndërmjet -1 dhe -99.");return}
+ blePragRuajtur=n;
+ sendCommand("BLE_RSSI:"+n);
+ localStorage.setItem("blePrag",n);
+ syncBle();
+ showFeedback("📏 Pragu: "+n+" dBm");
+}
+
+function syncTg(){
+ /* tokeni nuk lexohet dot — shfaqim vetem nese eshte vendosur */
+ db.ref("telegramConfig/tokenSet").once("value").then(s=>{
+  const ok=s.val()===true;
+  mirror("tgtoken",ok?"I VENDOSUR ✓":"MUNGON",ok?"green":"red");
+ }).catch(()=>mirror("tgtoken","--","gray"));
+ db.ref("telegramConfig/chatId").once("value").then(s=>{
+  const c=s.val();mirror("tgchat",c?String(c):"MUNGON",c?"green":"red");
+ }).catch(()=>mirror("tgchat","--","gray"));
+ db.ref("telegramConfig/prag").once("value").then(s=>{
+  mirror("tgprag",(s.val()||200)+" h");
+ }).catch(()=>{});
+}
+
+function syncMenyraMT(){
+ const hh=localStorage.getItem("mtHapPasHapi")==="1";
+ mirror("mtmenyra",hh?"HAP PAS HAPI":"E SIGURT",hh?"orange":"green");
+}
+function sendCommand(cmd){
+ if(!topicCmd){showFeedback("⚠️ Cilësimet MQTT s'u ngarkuan");return false}
+ if(!isMqttConnected){initMQTT();alert("Nuk ka lidhje me makinën.\nDuke u rilidhur...");return false}
+ try{
+  const m=new Paho.Message(cmd);m.destinationName=topicCmd;m.qos=1;mqttClient.send(m);
+  return true;
+ }catch(e){isMqttConnected=false;setOnline(false);return false}
+}
+function pingCar(manual){
+ if(!topicCmd)return;
+ try{const m=new Paho.Message("REFRESH");m.destinationName=topicCmd;m.qos=1;mqttClient.send(m)}catch(e){}
+ if(manual)showFeedback("🔄 Duke rifreskuar...");
+}
+/* butoni rrethor REFRESH: rilidh MQTT + rilexon të dhënat + rifreskon motin */
+function fabRefresh(){
+ const f=document.getElementById("navRefresh");
+ if(f){f.classList.remove("spin2");void f.offsetWidth;f.classList.add("spin2");
+  setTimeout(()=>f.classList.remove("spin2"),900);}
+ if(!isMqttConnected)initMQTT();
+ pingCar(true);
+ initWeather();
+ if(window.__resize3D)window.__resize3D();
+}
+function setOnline(ok){
+ const o=document.getElementById("val-online");
+ o.textContent=ok?"AVEO ONLINE":"AVEO OFFLINE";o.className="v "+(ok?"green":"red");
+ const m=document.getElementById("mqtt");m.textContent=ok?"OK":"ERR";m.className=ok?"green":"red";
+ document.getElementById("mqttDot").className=ok?"dot on":"dot";
+ mirror("online",ok?"ONLINE":"OFFLINE",ok?"green":"red");
+ const g=document.getElementById("val-gps");
+ if(!g.dataset.live){g.textContent=ok?"AKTIV":"JO AKTIV";g.className="v "+(ok?"green":"red");mirror("gps",ok?"AKTIV":"JO AKTIV",ok?"green":"red")}
+ /* Sinjali: kur makina është offline tregohet "--", jo "0%" — nuk e dimë
+    sa valë ka, thjesht nuk kemi lidhje. Vlera reale vjen nga ESP32 (fusha
+    "s") dhe e vendos dataset.live, që ky rresht të mos e mbivendosë.  */
+ const s=document.getElementById("val-signal");
+ if(!ok){s.dataset.live="";s.textContent="--";s.className="v";mirror("signal","--")}
+ else if(!s.dataset.live){s.textContent="...";s.className="v";mirror("signal","...")}
+}
+let mqttBusy=false,retryDelay=2000;
+function initMQTT(){
+ if(isMqttConnected||mqttBusy)return;
+ if(!topicCmd||!topicStatus)return;   /* pa topikë nuk lidhemi */
+ mqttBusy=true;
+ try{
+  mqttClient.connect({useSSL:true,reconnect:true,timeout:12,keepAliveInterval:20,cleanSession:true,
+   onSuccess:()=>{
+    mqttBusy=false;retryDelay=2000;
+    isMqttConnected=true;mqttClient.subscribe(topicStatus);setOnline(true);pingCar(false)
+   },
+   onFailure:(e)=>{
+    console.warn("MQTT:",e&&e.errorMessage);
+    mqttBusy=false;isMqttConnected=false;setOnline(false);
+    setTimeout(initMQTT,retryDelay);
+    retryDelay=Math.min(retryDelay*1.6,20000);   /* prapavijë në rritje */
+   }})
+ }catch(e){mqttBusy=false;setOnline(false);setTimeout(initMQTT,retryDelay)}
+}
+mqttClient.onConnectionLost=r=>{
+ isMqttConnected=false;mqttBusy=false;setOnline(false);
+ if(!r||r.errorCode!==0)setTimeout(initMQTT,1200);
+};
+
+/* -------------------------------------------------------------------------
+   MBAJTJA E LIDHJES
+   Statusi "offline" dilte sepse asgjë nuk e verifikonte lidhjen midis
+   mesazheve. Tani kontrollohet rregullisht dhe rilidhet vetvetiu; gjithashtu
+   rilidhemi sapo telefoni zgjohet ose interneti kthehet.
+   ------------------------------------------------------------------------- */
+setInterval(()=>{
+ if(!topicCmd)return;              /* topikët ende s'janë ngarkuar */
+ const live=mqttClient.isConnected&&mqttClient.isConnected();
+ if(!live){
+  if(isMqttConnected){isMqttConnected=false;setOnline(false)}
+  initMQTT();
+ }else{
+  if(!isMqttConnected){isMqttConnected=true;setOnline(true)}
+  pingCar(false);          /* mban gjallë edhe rrjedhën e statusit */
+ }
+},15000);
+
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible"){
+  syncViewport();
+  /* Kur app-i rihapet, gjendja në ekran mund të jetë e vjetër: ndërkohë
+     makina mund të jetë kyçur nga beacon-i, por ai mesazh humbi sepse
+     app-i ishte i mbyllur (MQTT s'i ruan mesazhet për klientët offline).
+     Prandaj kërkohet gjendja e freskët. initMQTT() është asinkron — nëse
+     lidhja s'është gati, pingCar dështon në heshtje. Prandaj provohet
+     disa herë derisa lidhja të vendoset. */
+  initMQTT();
+  if(document.visibilityState==="visible"){
+   let prova=0;
+   const kerko=()=>{
+    if(document.visibilityState!=="visible")return;
+    if(isMqttConnected){pingCar(false);return}
+    if(++prova<10)setTimeout(kerko,700);
+   };
+   kerko();
+  }
+ }
+ else{
+  /* App-i shkoi në sfond — fike kalibrimin që të mos harxhojë internet.
+     Pa këtë, dërgimi i shpeshtë do vazhdonte deri sa të skadonin 3 minutat
+     edhe pse ti s'po e sheh më ekranin. */
+  if(bleKalTimer){clearInterval(bleKalTimer);bleKalTimer=null;mirror("blekal","");
+   try{sendCommand("BLE_KAL_OFF")}catch(e){}}
+ }
+});
+/* pas mbylljes së login-it, scroll-i sigurohet përsëri në zero */
+document.addEventListener("DOMContentLoaded",()=>{
+ const l=document.getElementById("elogin");
+ if(l&&window.MutationObserver){
+  new MutationObserver(()=>setTimeout(resetScroll,80))
+   .observe(l,{attributes:true,attributeFilter:["class"]});
+ }
+});
+window.addEventListener("online",()=>{retryDelay=2000;initMQTT()});
+window.addEventListener("offline",()=>{isMqttConnected=false;setOnline(false)});
+
+mqttClient.onMessageArrived=msg=>{
+ clearTimeout(carTimer);setOnline(true);
+ try{
+  const d=JSON.parse(msg.payloadString);
+
+  /* pergjigja e skanimit BLE — vjen e ndare ne faqe (bsf = faqja, bst = totali) */
+  if(d.blescan!==undefined){bleShfaqListen(d.blescan,d.bsf,d.bst);return}
+
+  /* gjendja e BLE-se nga ESP32 */
+  if(d.ble!==undefined){
+   bleOn=d.ble===1;
+   mirror("blegjendje",bleOn?"AKTIVE":"JOAKTIVE",bleOn?"green":"gray");
+   mirror("blebtn",bleOn?"ÇAKTIVIZO HAPJEN":"AKTIVIZO HAPJEN");
+  }
+  if(d.bpr!==undefined){blePragRuajtur=Number(d.bpr);mirror("blepragu",d.bpr+" dBm")}
+  if(d.bmin!==undefined)mirror("blemin",d.bmin+" min");
+  if(d.bkyc!==undefined){
+   bleKycOn=d.bkyc===1;
+   mirror("blekyc",bleKycOn?"AKTIVE":"JOAKTIVE",bleKycOn?"green":"gray");
+   mirror("blekycbtn",bleKycOn?"ÇAKTIVIZO KYÇJEN":"AKTIVIZO KYÇJEN");
+  }
+  if(d.bl!==undefined&&Array.isArray(d.bl)){
+   bleSlots=d.bl.map(x=>({m:(x.m||"").toLowerCase(),n:x.n||""}));
+   while(bleSlots.length<4)bleSlots.push({m:"",n:""});
+   bleMacRuajtur=bleSlots[0].m||"";
+   localStorage.setItem("bleSlots",JSON.stringify(bleSlots));
+   bleSyncLista();
+  }
+  if(d.bpl!==undefined)mirror("blepraglarg",d.bpl+" dBm");
+  if(d.bsek!==undefined)mirror("blesek",d.bsek+" s");
+  if(d.brik!==undefined)mirror("blerikyc",d.brik+" s");
+  if(d.bck!==undefined)mirror("bleceles",d.bck===1?"NDEZUR — po pret":"fikur",d.bck===1?"green":"gray");
+  if(d.brs!==undefined){
+   const r=Number(d.brs);
+   if(r<=-127)mirror("blerssi","nuk shihet","gray");
+   else mirror("blerssi",r+" dBm",r>=blePragRuajtur?"green":(r>=blePragRuajtur-15?"orange":"gray"));
+  }
+
+  if(d.v!==undefined){
+   const e=document.getElementById("val-battery"),txt=Number(d.v).toFixed(2)+"V";
+   e.textContent=txt;e.className="v "+(Number(d.v)>12?"green":"red");
+   mirror("battery",txt,Number(d.v)>12?"green":"red");
+  }
+
+  /* MOTORI: OFF = JESHIL • NDEZUR = KUQ */
+  if(d.e!==undefined){
+   isEngineRunning=d.e===1;
+   const e=document.getElementById("val-engine"),i=document.getElementById("icon-engine"),l=document.getElementById("lbl-engine");
+   e.textContent=isEngineRunning?"NDEZUR":"OFF";
+   e.className=isEngineRunning?"red":"green";
+   i.innerHTML=isEngineRunning?ICON.stop:ICON.power;
+   l.textContent=isEngineRunning?"FIK MOTORRIN":"NDIZ MOTORRIN";
+   document.getElementById("btn-engine").className="btn "+(isEngineRunning?"bred":"bgreen");
+   document.getElementById("btn-engine").onclick=()=>sendCommand(isEngineRunning?"STOP":"START");
+   mirror("engine",isEngineRunning?"NDEZUR":"OFF",isEngineRunning?"red":"green");
+   if(window.setCarPartState)window.setCarPartState("engine",isEngineRunning);
+  }
+
+  /* DERA REALE sipas sensorit (fusha "do").
+     Nëse firmware-i është i vjetër dhe "do" mungon, deraRealishtHapur
+     mbetet "undefined"; setCarPartState e sheh dhe e lë hapjen në dorë të
+     isDoorsOpen — pra sillet tamam si më parë.                           */
+  if(d.do!==undefined)deraRealishtHapur=d.do===1;
+
+  /* DYERT: SHKYÇ = JESHIL • KYÇ = KUQ */
+  if(d.l!==undefined){
+   isDoorsOpen=d.l===0;
+   const e=document.getElementById("val-locks"),i=document.getElementById("icon-locks"),l=document.getElementById("lbl-locks");
+   e.textContent=isDoorsOpen?"TË HAPURA":"TË MBYLLURA";
+   e.className=isDoorsOpen?"red":"green";
+   i.innerHTML=isDoorsOpen?ICON.lock:ICON.unlock;
+   l.textContent=isDoorsOpen?"KYÇ DYERT":"SHKYÇ DYERT";
+   document.getElementById("btn-locks").className="btn "+(isDoorsOpen?"bred":"bgreen");
+   document.getElementById("btn-locks").onclick=()=>sendCommand(isDoorsOpen?"LOCK":"UNLOCK");
+   mirror("locks",isDoorsOpen?"TË HAPURA":"TË MBYLLURA",isDoorsOpen?"red":"green");
+   if(window.setCarPartState)window.setCarPartState("doors",isDoorsOpen,deraRealishtHapur);
+  }
+
+  if(d.k!==undefined){
+   isKeyActive=d.k===1;
+   const e=document.getElementById("val-key"),l=document.getElementById("lbl-key-txt");
+   e.textContent=isKeyActive?"AKTIV":"JO AKTIV";
+   e.className=isKeyActive?"purple":"gray";
+   l.textContent=isKeyActive?"ÇELËSI SERVISIT: AKTIV":"ÇELËSI SERVISIT: JO AKTIV";
+   mirror("key",isKeyActive?"AKTIV":"JO AKTIV",isKeyActive?"purple":"gray");
+   mirror("keybtn",isKeyActive?"ÇELËSI: AKTIV":"ÇELËSI: JO AKTIV");
+  }
+
+  if(d.g!==undefined){
+   const e=document.getElementById("val-gps");e.dataset.live="1";
+   e.textContent=d.g===1?"AKTIV":"JO AKTIV";e.className="v "+(d.g===1?"green":"red");
+   mirror("gps",d.g===1?"AKTIV":"JO AKTIV",d.g===1?"green":"red");
+  }
+  if(d.s!==undefined||d.rssi!==undefined){
+   let p=d.s!==undefined?Number(d.s):Math.max(0,Math.min(100,Math.round(2*(Number(d.rssi)+100))));
+   const e=document.getElementById("val-signal");e.dataset.live="1";
+   e.textContent=p+"%";e.className="v "+(p>60?"green":p>30?"orange":"red");
+   mirror("signal",p+"%",p>60?"green":p>30?"orange":"red");
+  }
+  if(d.km!==undefined){carKm=Number(d.km)||0;mirror("km",carKm.toLocaleString("sq-AL")+" km");renderServices()}
+
+  /* "th" = orët totale reale të matura nga vetë makina */
+  if(d.th!==undefined)mirror("engineh",formatHours(Number(d.th)||0));
+
+  /* "ac" = kondicioneri */
+  if(d.ac!==undefined){
+   isAcOn=d.ac===1;
+   mirror("ac",isAcOn?"NDEZUR":"FIKUR",isAcOn?"green":"gray");
+   mirror("acbtn",isAcOn?"AC: NDEZUR":"AC: FIKUR");
+   /* AC-ja tani ndodhet te menuja anësore */
+  }
+
+  /* "d" = alarm dere — trajtohet vetëm nga Telegram, jo në aplikacion */
+
+  /* Konsumi i internetit (KB nga ESP32) */
+  if(d.net!==undefined)mirror("netot",formatMB(d.net));
+  if(d.nets!==undefined){
+   const kb=Number(d.nets)||0;
+   mirror("netsot",formatMB(kb), kb>1024?"red":(kb>700?"orange":"green"));
+  }
+  if(d.net!==undefined)zbatoNetMbetur(Number(d.net)||0);
+
+  /* Udhëtimet me datë — secili shkruhet te dita e vet */
+  if(d.whl!==undefined&&Array.isArray(d.whl)&&userRole==="admin"){
+   handleWorkHoursList(d.whl);
+  }
+  /* Fusha e vjetër: përdoret vetëm nëse firmware-i s'dërgon "whl" */
+  else if(d.wh!==undefined&&d.wh>0&&userRole==="admin")handleWorkHours(d.wh,d.whid);
+ }catch(e){}
+};
+
+/* =========================================================================
+   5) ORËT E PUNËS — IDENTIKE + HISTORIKU
+   ========================================================================= */
+function formatHours(x){x=Number(x)||0;if(!x)return"0h 0m";let h=Math.floor(x),m=Math.round((x-h)*60);if(m===60){h++;m=0}return h+"h "+m+"m"}
+function updateWorkHours(x){
+ x=Number(x)||0;
+ if(!(x>0))return;
+ /* Mbrojtje: nese "ore_totale" mungon ose s'eshte numer, transaksioni i vjeter
+    prodhonte "undefined" dhe Firebase e ruante fushen bosh — prandaj boti
+    dergonte mesazh pa vlere. Tani vlera rindertohet gjithmone si numer. */
+ db.ref("statistika/ore_pune").transaction(v=>{
+  if(v===null||typeof v!=="object")v={};
+  const baza=Number(v.ore_totale);
+  v.ore_totale=(isFinite(baza)?baza:0)+x;
+  if(v.lajmerimi_derguar===undefined)v.lajmerimi_derguar=false;
+  return v;
+ });
+ const n=new Date();
+ db.ref(`workHours/${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()}`)
+   .transaction(v=>{const b=Number(v);return (isFinite(b)?b:0)+x});
+}
+
+/* Rregullon nyjen nese "ore_totale" ka mbetur bosh (rasti aktual) */
+function riparoOret(){
+ if(!needAdmin())return;
+ db.ref("statistika/ore_pune").once("value").then(s=>{
+  const v=s.val()||{};
+  const aktuale=Number(v.ore_totale);
+  const info=isFinite(aktuale)?aktuale.toFixed(2):"BOSH / e pavlefshme";
+  const x=prompt("Orët totale te Firebase janë: "+info+
+    "\n\nVendos vlerën e saktë në orë (p.sh. 120.5):",
+    isFinite(aktuale)?aktuale.toFixed(2):"0");
+  if(x===null)return;
+  const n=parseFloat(String(x).replace(",","."));
+  if(!isFinite(n)||n<0){alert("Vlerë e pavlefshme.");return}
+  db.ref("statistika/ore_pune").update({ore_totale:n,lajmerimi_derguar:n>=230})
+   .then(()=>showFeedback("✅ Orët u rregulluan: "+formatHours(n)));
+ });
+}
+
+/* -------------------------------------------------------------------------
+   MBROJTJE NGA NUMËRIMI I DYFISHTË
+   Makina e dërgon "wh" si TOTALIN e sesionit aktual, jo si shtesë. Çdo herë
+   që bëhet REFRESH, ajo ridërgon të njëjtin numër. Më parë ai numër i
+   shtohej bazës sa herë vinte (15 -> 30 -> 45). Tani ruhet sa është shtuar
+   tashmë nga i njëjti sesion dhe shkruhet vetëm DIFERENCA.
+   ------------------------------------------------------------------------- */
+function whDayKey(){const n=new Date();return n.getFullYear()+"-"+(n.getMonth()+1)+"-"+n.getDate()}
+
+/* Sa është shkruar tashmë nga sesioni aktual i motorit ruhet NË FIREBASE
+   (jo në memorie), kështu mbijeton mbylljen e aplikacionit, rifreskimin e
+   faqes dhe funksionon njësoj nga disa telefona njëkohësisht.
+   Transaksioni e bën "rezervimin" atomik: dy pajisje nuk shkruajnë dy herë. */
+/* =========================================================================
+   UDHËTIMET ME DATË
+   ESP32-shi ruan çdo udhëtim veç, me datën e vet nga rrjeti. Kështu edhe
+   nëse app-i rri i mbyllur disa ditë, secili shkruhet te dita e duhur.
+   ========================================================================= */
+function handleWorkHoursList(lista){
+ if(!lista||!lista.length)return;
+ /* Mbrojtje nga shkrimi i dyfishtë: çdo udhëtim ka ID unik nga ESP32 */
+ const parë=lista[0];
+ const sid="L"+(parë&&parë.i!==undefined?parë.i:"")+"_"+lista.length;
+ db.ref("statistika/wh_sesioni").transaction(cur=>{
+  cur=cur||{};
+  if(cur.sid===sid)return;            /* tashmë i shkruar */
+  return{sid:sid,ore:lista.reduce((a,b)=>a+(Number(b.h)||0),0),ts:Date.now()};
+ },(err,committed)=>{
+  if(err||!committed)return;
+  let totali=0;
+  lista.forEach(u=>{
+   const o=Number(u.h)||0;
+   if(!(o>0))return;
+   totali+=o;
+   /* Data nga ESP32 si "2026-08-13"; nëse mungon, përdoret sot */
+   let y,m,dd;
+   if(u.d&&/^\d{4}-\d{2}-\d{2}$/.test(u.d)){
+    const p=u.d.split("-");y=+p[0];m=+p[1];dd=+p[2];
+   }else{
+    const n=new Date();y=n.getFullYear();m=n.getMonth()+1;dd=n.getDate();
+   }
+   db.ref(`workHours/${y}/${m}/${dd}`)
+     .transaction(v=>{const b=Number(v);return (isFinite(b)?b:0)+o});
+  });
+  if(totali>0){
+   /* Totali i përgjithshëm rritet një herë */
+   db.ref("statistika/ore_pune").transaction(v=>{
+    if(v===null||typeof v!=="object")v={};
+    const baza=Number(v.ore_totale);
+    v.ore_totale=(isFinite(baza)?baza:0)+totali;
+    if(v.lajmerimi_derguar===undefined)v.lajmerimi_derguar=false;
+    return v;
+   });
+   sendCommand("SAVED_HOURS");
+   showFeedback("🕐 U ruajtën "+lista.length+" udhëtime");
+  }
+ });
+}
+
+/* Cilësimi i paketës + rivendosja e numëruesit */
+function setNetPaketa(){
+ if(!needAdmin())return;
+ const cur=localStorage.getItem("netPaketa")||"365";
+ const v=prompt("Sa MB ka paketa jote vjetore?\n\n"+
+   "Shkruaj vetëm numrin (p.sh. 365).\n\n"+
+   "Për ta RIVENDOSUR numëruesin nga zero (kur rinovohet paketa),\n"+
+   "shkruaj: RESET",cur);
+ if(v===null)return;
+ if(String(v).trim().toUpperCase()==="RESET"){
+  if(!confirm("Të rivendos numëruesin e internetit nga ZERO?\n\n"+
+    "Bëje këtë vetëm kur rinovohet paketa."))return;
+  sendCommand("NET_RESET");
+  localStorage.setItem("netFillim",String(Date.now()));
+  showFeedback("🔄 Numëruesi u rivendos");
+  return;
+ }
+ const n=parseInt(v,10);
+ if(isNaN(n)||n<1||n>100000){alert("Vendos një numër të vlefshëm MB.");return}
+ localStorage.setItem("netPaketa",String(n));
+ if(!localStorage.getItem("netFillim"))
+   localStorage.setItem("netFillim",String(Date.now()));
+ mirror("netpaketa",n+" MB");
+ showFeedback("📶 Paketa: "+n+" MB");
+}
+
+/* Formatim i konsumit: KB -> MB me një presje */
+function formatMB(kb){
+ const n=Number(kb)||0;
+ return n<1024 ? n+" KB" : (n/1024).toFixed(1)+" MB";
+}
+
+/* Sa MB mbeten nga paketa vjetore */
+function zbatoNetMbetur(kb){
+ const paketa=Number(localStorage.getItem("netPaketa")||"365");  /* MB */
+ const perdorur=(Number(kb)||0)/1024;
+ const mbetur=paketa-perdorur;
+ mirror("netmbetur",mbetur.toFixed(1)+" MB",
+        mbetur<30?"red":(mbetur<90?"orange":"green"));
+ mirror("netpaketa",paketa+" MB");
+ /* Sa duhet të shpenzosh në ditë për ta nxjerrë vitin */
+ const fillim=Number(localStorage.getItem("netFillim")||"0");
+ if(fillim>0){
+  const ditë=Math.max(1,Math.floor((Date.now()-fillim)/86400000));
+  const mesatare=perdorur/ditë;
+  mirror("netmesatare",mesatare.toFixed(2)+" MB/ditë",
+         mesatare>1?"orange":"green");
+  const parashikim=mesatare*365;
+  mirror("netparashikim",parashikim.toFixed(0)+" MB/vit",
+         parashikim>paketa?"red":"green");
+ }
+}
+
+function handleWorkHours(x,id){
+ x=Number(x)||0;
+ if(!(x>0))return;
+
+ /* Cdo udhetim i perfunduar ka nje ID unik nga ESP32. E shkruajme vetem
+    NJE here per ID; ridergimet e te njejtit mesazh shperfillen. Kjo eshte
+    me e thjeshte dhe me e sigurt se krahasimi i diferencave. */
+ const sid=(id!==undefined&&id!==null)?String(id):("noid_"+x.toFixed(4));
+
+ db.ref("statistika/wh_sesioni").transaction(cur=>{
+  cur=cur||{};
+  if(cur.sid===sid)return;              /* tashme i shkruar -> anulo */
+  return{sid:sid,ore:x,ts:Date.now()};
+ },(err,committed,snap)=>{
+  if(err||!committed||!snap)return;
+  const v=snap.val()||{};
+  const o=Number(v.ore)||0;
+  if(o>0){
+   updateWorkHours(o);
+   sendCommand("SAVED_HOURS");          /* konfirmo qe ESP ta zeroje */
+  }
+ });
+}
+/* nxjerr orët totale pavarësisht si janë ruajtur: objekt {ore_totale} ose numër i thjeshtë */
+function parseTotal(v){
+ if(v===null||v===undefined)return 0;
+ if(typeof v==="number")return v;
+ if(typeof v==="string")return parseFloat(v)||0;
+ if(typeof v==="object"){
+  const c=["ore_totale","oreTotale","total","ore","hours","value"];
+  for(const k of c)if(v[k]!==undefined)return Number(v[k])||0;
+  let s=0,found=false;
+  Object.values(v).forEach(x=>{const n=Number(x);if(!isNaN(n)&&typeof x!=="boolean"){s+=n;found=true}});
+  if(found)return s;
+ }
+ return 0;
+}
+/* LEXIMI I ORËVE — tani për ÇDO përdorues (admin dhe guest) */
+/* -------------------------------------------------------------------------
+   ALARMI I SERVISIT
+   Kur orët totale kalojnë pragun, vlera bëhet e kuqe dhe pulson kudo ku
+   shfaqet (drawer, telemetria, historiku). Pragu merret nga
+   telegramConfig/prag — i njëjti që përdor edhe boti.
+   ------------------------------------------------------------------------- */
+let pragServisi=200;
+let alarmiUShfaq=false;
+
+function zbatoAlarminServis(ore){
+ const alarm=isFinite(ore)&&ore>=pragServisi;
+ document.querySelectorAll('[data-m="total"]').forEach(el=>{
+  el.classList.toggle("servis",alarm);
+  const c=el.closest(".card");
+  if(c)c.classList.toggle("servisAlarm",alarm);
+ });
+ /* njoftim një herë për sesion, jo në çdo përditësim */
+ if(alarm&&!alarmiUShfaq){
+  alarmiUShfaq=true;
+  showFeedback("🔧 Servis i nevojshëm — "+formatHours(ore));
+  buzz([40,80,40]);
+ }
+ if(!alarm)alarmiUShfaq=false;
+}
+
+function lexoOretNgaFirebase(){
+ /* pragu: i njëjti si te njoftimi i Telegram-it */
+ db.ref("telegramConfig/prag").on("value",s=>{
+  const p=Number(s.val());
+  pragServisi=isFinite(p)&&p>0?p:200;
+  mirror("pragservis",pragServisi+" h");
+  db.ref("statistika/ore_pune").once("value")
+    .then(v=>zbatoAlarminServis(parseTotal(v.val()))).catch(()=>{});
+ },()=>{});
+
+ db.ref("statistika/ore_pune").on("value",s=>{
+  const ore=parseTotal(s.val());
+  mirror("total",formatHours(ore));
+  zbatoAlarminServis(ore);
+ },err=>{console.warn("ore_pune:",err&&err.message);mirror("total","—")});
+
+ const n=new Date();
+ db.ref(`workHours/${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()}`).on("value",s=>{
+  mirror("today",formatHours(Number(s.val())||0));
+ },err=>{console.warn("today:",err&&err.message);mirror("today","—")});
+}
+
+const MONTHS=["JANAR","SHKURT","MARS","PRILL","MAJ","QERSHOR","KORRIK","GUSHT","SHTATOR","TETOR","NËNTOR","DHJETOR"];
+let hY=new Date().getFullYear(),hM=new Date().getMonth()+1,histData={},histRef=null,histYearRef=null;
+
+/* mbush dropdown-at: 12 muajt + vitet ekzistuese në Firebase */
+function buildHistSelectors(years){
+ const ms=document.getElementById("selMonth"),ys=document.getElementById("selYear");
+ if(!ms.options.length)
+  ms.innerHTML=MONTHS.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("");
+ const now=new Date().getFullYear();
+ const set=new Set(years||[]);set.add(now);set.add(hY);
+ for(let y=now-2;y<=now+1;y++)set.add(y);
+ const list=[...set].sort((a,b)=>b-a);
+ const cur=ys.value;
+ ys.innerHTML=list.map(y=>`<option value="${y}">${y}</option>`).join("");
+ ys.value=String(list.includes(hY)?hY:(cur||now));
+ ms.value=String(hM);
+}
+function histPick(){
+ hM=parseInt(document.getElementById("selMonth").value,10)||1;
+ hY=parseInt(document.getElementById("selYear").value,10)||new Date().getFullYear();
+ histLoad();
+}
+function histMove(d){
+ hM+=d;if(hM>12){hM=1;hY++}if(hM<1){hM=12;hY--}
+ buildHistSelectors();histLoad();
+}
+function histLoad(){
+ document.getElementById("selMonth").value=String(hM);
+ document.getElementById("selYear").value=String(hY);
+
+ if(histRef)histRef.off();
+ histRef=db.ref(`workHours/${hY}/${hM}`);
+ histRef.on("value",s=>{histData=s.val()||{};renderHist()},
+  err=>{console.warn("hist:",err&&err.message);document.getElementById("histList").innerHTML='<div class="empty">Nuk u lexuan të dhënat</div>'});
+
+ /* totali i vitit + vitet e disponueshme për dropdown */
+ if(histYearRef)histYearRef.off();
+ histYearRef=db.ref(`workHours/${hY}`);
+ histYearRef.on("value",s=>{
+  const y=s.val()||{};let tot=0;
+  Object.values(y).forEach(mo=>Object.values(mo||{}).forEach(v=>tot+=Number(v)||0));
+  document.getElementById("histYearTotal").textContent=formatHours(tot);
+ },()=>{});
+}
+function loadHistYears(){
+ db.ref("workHours").once("value").then(s=>{
+  const v=s.val()||{};
+  buildHistSelectors(Object.keys(v).map(Number).filter(n=>!isNaN(n)));
+ }).catch(()=>buildHistSelectors());
+}
+function renderHist(){
+ const days=Object.keys(histData).map(Number).filter(n=>!isNaN(n)).sort((a,b)=>a-b);
+ const box=document.getElementById("histList");
+ if(!days.length){
+  box.innerHTML='<div class="empty">Asnjë orë pune e regjistruar në '+MONTHS[hM-1]+' '+hY+'</div>';
+  document.getElementById("histMonthTotal").textContent="0h 0m";
+  document.getElementById("histAvg").textContent="0h 0m";
+  document.getElementById("histDays").textContent="0";return;
+ }
+ let tot=0,max=0;
+ days.forEach(d=>{const v=Number(histData[d])||0;tot+=v;if(v>max)max=v});
+ box.innerHTML=days.map(d=>{
+  const v=Number(histData[d])||0,pc=max?Math.round(v/max*100):0;
+  return `<div class="hbar"><div class="dd">${String(d).padStart(2,"0")}.${String(hM).padStart(2,"0")}</div>
+   <div class="gb"><i style="width:${pc}%"></i></div><div class="hh">${formatHours(v)}</div></div>`;
+ }).join("");
+ document.getElementById("histMonthTotal").textContent=formatHours(tot);
+ document.getElementById("histAvg").textContent=formatHours(tot/days.length);
+ document.getElementById("histDays").textContent=days.length;
+}
+function exportHist(){
+ const days=Object.keys(histData).map(Number).sort((a,b)=>a-b);
+ if(!days.length){alert("Nuk ka të dhëna për të eksportuar.");return}
+ let csv="Data;Ore (dhjetore);Ore (h m)\n";
+ days.forEach(d=>{const v=Number(histData[d])||0;
+  csv+=`${String(d).padStart(2,"0")}/${String(hM).padStart(2,"0")}/${hY};${v.toFixed(2)};${formatHours(v)}\n`});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+ a.download=`ore_pune_${hY}_${String(hM).padStart(2,"0")}.csv`;a.click();
+}
+
+/* =========================================================================
+   6) SHËRBIMET — VAJ, FILTRA, MIRËMBAJTJE
+   ========================================================================= */
+const DEFAULT_SERVICES=[
+ {k:"vaj",           n:"VAJI I MOTORIT",        int:10000},
+ {k:"filter_vaji",   n:"FILTRI I VAJIT",        int:10000},
+ {k:"filter_ajri",   n:"FILTRI I AJRIT",        int:20000},
+ {k:"filter_kabines",n:"FILTRI I KABINËS",      int:15000},
+ {k:"filter_naftes", n:"FILTRI I NAFTËS/BENZ.", int:30000},
+ {k:"kandela",       n:"KANDELAT",              int:40000},
+ {k:"frenat",        n:"PLLAKAT E FRENAVE",     int:30000},
+ {k:"rripi",         n:"RRIPI I SHPËRNDARJES",  int:90000},
+ {k:"gomat",         n:"GOMAT",                 int:50000},
+ {k:"antifrizi",     n:"ANTIFRIZI / FTOHËSI",   int:60000}
+];
+let svData={},svHidden={};
+/* artikujt standardë nuk fshihen dot nga Firebase (rikthehen nga lista fikse),
+   prandaj mbahet një listë "të fshirash" në serviset_fshire/  */
+function loadHidden(){
+ db.ref("serviset_fshire").on("value",s=>{svHidden=s.val()||{};renderServices()},()=>{});
+}
+function loadKm(){db.ref("statistika/km").on("value",s=>{const v=Number(s.val())||0;if(v>carKm)carKm=v;mirror("km",carKm?carKm.toLocaleString("sq-AL")+" km":"-- km");renderServices()})}
+function setKm(){
+ if(!needAdmin())return;
+ const v=prompt("Kilometrazhi aktual (km):",carKm||"");
+ if(v===null)return;const n=parseInt(String(v).replace(/\D/g,""),10);
+ if(isNaN(n)){alert("Vlerë e pavlefshme.");return}
+ carKm=n;db.ref("statistika/km").set(n);mirror("km",n.toLocaleString("sq-AL")+" km");renderServices();
+}
+function loadServices(){
+ db.ref("serviset").on("value",s=>{svData=s.val()||{};renderServices()},
+  ()=>{document.getElementById("svList").innerHTML='<div class="empty">Nuk u lexuan shërbimet</div>'});
+}
+function svAll(){
+ const map={};
+ DEFAULT_SERVICES.forEach(d=>map[d.k]={k:d.k,n:d.n,int:d.int,km:0,date:"",std:true});
+ Object.keys(svData).forEach(k=>{
+  const v=svData[k]||{};
+  map[k]=Object.assign(map[k]||{k:k,n:(v.n||k.toUpperCase()),int:10000,km:0,date:"",std:false},v,{k:k});
+  if(v.n)map[k].n=v.n;
+ });
+ /* hiq ata që janë fshirë nga përdoruesi */
+ Object.keys(svHidden).forEach(k=>{if(svHidden[k])delete map[k]});
+ return Object.values(map);
+}
+function renderServices(){
+ const box=document.getElementById("svList");if(!box)return;
+ const list=svAll();
+ box.innerHTML=list.map(s=>{
+  const last=Number(s.km)||0,int=Number(s.int)||10000,next=last+int;
+  const used=carKm>0?Math.max(0,carKm-last):0;
+  const pc=Math.max(0,Math.min(100,Math.round(used/int*100)));
+  const left=next-carKm;
+  let cls="ok",tag="NË RREGULL";
+  if(carKm>0){if(left<=0){cls="bad";tag="I SKADUAR"}else if(left<int*0.15){cls="warn";tag="AFROHET"}}
+  else{cls="ok";tag=s.date?"I REGJISTRUAR":"PA TË DHËNA"}
+  const info=[];
+  if(s.date)info.push("📅 "+s.date);
+  if(last)info.push("🛣️ "+last.toLocaleString("sq-AL")+" km");
+  info.push("↻ çdo "+int.toLocaleString("sq-AL")+" km");
+  if(carKm>0&&last)info.push(left>0?("mbeten "+left.toLocaleString("sq-AL")+" km"):("tejkaluar "+Math.abs(left).toLocaleString("sq-AL")+" km"));
+  const nLog=logEntries().filter(e=>e.k===s.k).length;
+  return `<div class="item">
+    <div class="txt">
+      <div class="n">${s.n} <span class="tag ${cls}">${tag}</span></div>
+      <div class="d">${info.join(" • ")}${nLog?` • 📘 ${nLog} herë`:""}</div>
+      <div class="bar"><i class="${cls==="ok"?"":cls}" style="width:${carKm>0&&last?pc:0}%"></i></div>
+    </div>
+    <div class="act">
+      <button class="mini" style="color:var(--success)" onclick="doService('${s.k}')" title="Kryer">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button>
+      <button class="mini" style="color:var(--accent)" onclick="editService('${s.k}')" title="Ndrysho">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+      <button class="mini" style="color:var(--danger)" onclick="delService('${s.k}')" title="Fshi">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+    </div></div>`;
+ }).join("");
+}
+/* ---------- MODALI I VETËM: shkruan te SHËRBIMET + LIBRI njëkohësisht ---------- */
+let mMode="new",mEditId=null;
+const todayISO=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+
+function openModal(){document.getElementById("mScrim").classList.add("on")}
+function closeModal(){document.getElementById("mScrim").classList.remove("on")}
+
+/* mbush dropdown-in me shërbimet ekzistuese + opsionin "shërbim i ri" */
+function fillModalServices(sel){
+ const s=document.getElementById("mService");
+ const list=svAll().sort((a,b)=>a.n.localeCompare(b.n,"sq"));
+ s.innerHTML=list.map(x=>`<option value="${x.k}">${x.n}</option>`).join("")
+  +'<option value="__new__">➕ SHËRBIM I RI...</option>';
+ if(sel&&list.some(x=>x.k===sel))s.value=sel;
+ mServiceChanged();
+}
+function mServiceChanged(){
+ const k=document.getElementById("mService").value;
+ const isNew=k==="__new__";
+ document.getElementById("mNewWrap").style.display=isNew?"block":"none";
+ const cur=svAll().find(x=>x.k===k);
+ const hint=document.getElementById("mHint");
+ if(isNew){document.getElementById("mInt").value="10000";hint.textContent="Do të shtohet te lista e shërbimeve.";return}
+ if(cur){
+  document.getElementById("mInt").value=cur.int||10000;
+  hint.textContent=cur.date?("I fundit: "+cur.date+(cur.km?" • "+Number(cur.km).toLocaleString("sq-AL")+" km":"")):"Ende pa regjistrim.";
+ }else hint.textContent="";
+}
+/* thirret nga butoni ✓ te lista e shërbimeve */
+function doService(k){
+ if(!needAdmin())return;
+ mMode="new";mEditId=null;
+ document.getElementById("mTitle").textContent="SHËNO SERVISIN";
+ document.getElementById("mSub").textContent="Ruhet njëkohësisht te shërbimet dhe te libri";
+ document.getElementById("mSync").style.display="flex";
+ document.getElementById("mSave").textContent="RUAJ";
+ fillModalServices(k);
+ document.getElementById("mDate").value=todayISO();
+ document.getElementById("mKm").value=carKm||"";
+ document.getElementById("mCost").value="";
+ document.getElementById("mNote").value="";
+ document.getElementById("mNewName").value="";
+ openModal();
+}
+/* thirret nga butoni "SHTO REGJISTRIM" te LIBRI */
+function addLogManual(){
+ if(!needAdmin())return;
+ doService(null);
+ document.getElementById("mTitle").textContent="SHTO REGJISTRIM";
+}
+/* ndryshimi i një regjistrimi ekzistues të librit */
+function editLog(id){
+ if(!needAdmin())return;
+ const e=logData[id];if(!e)return;
+ mMode="edit";mEditId=id;
+ document.getElementById("mTitle").textContent="NDRYSHO REGJISTRIMIN";
+ document.getElementById("mSub").textContent="Përditëson vetëm këtë zë të librit";
+ document.getElementById("mSync").style.display="none";
+ document.getElementById("mSave").textContent="PËRDITËSO";
+ fillModalServices(e.k);
+ const s=document.getElementById("mService");
+ if(!svAll().some(x=>x.k===e.k)){
+  s.insertAdjacentHTML("afterbegin",`<option value="${e.k}">${e.n}</option>`);
+  s.value=e.k;
+ }
+ document.getElementById("mDate").value=e.date||todayISO();
+ document.getElementById("mKm").value=e.km||"";
+ document.getElementById("mCost").value=e.cost||"";
+ document.getElementById("mNote").value=e.note||"";
+ document.getElementById("mNewName").value="";
+ document.getElementById("mHint").textContent="";
+ openModal();
+}
+function saveModal(){
+ if(!needAdmin())return;
+ let k=document.getElementById("mService").value;
+ let name="";
+ if(k==="__new__"){
+  name=String(document.getElementById("mNewName").value||"").trim().toUpperCase();
+  if(!name){alert("Shkruaj emrin e shërbimit të ri.");document.getElementById("mNewName").focus();return}
+  k=name.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")||("sv_"+Date.now());
+ }else{
+  const cur=svAll().find(x=>x.k===k);
+  name=cur?cur.n:(logData[mEditId]&&logData[mEditId].n)||k.toUpperCase();
+ }
+ const date=document.getElementById("mDate").value||todayISO();
+ const km=parseInt(document.getElementById("mKm").value,10)||0;
+ const cost=parseInt(document.getElementById("mCost").value,10)||0;
+ const int=parseInt(document.getElementById("mInt").value,10)||10000;
+ const note=String(document.getElementById("mNote").value||"").trim();
+
+ if(mMode==="edit"&&mEditId){
+  db.ref("serviceLog/"+mEditId).update({k:k,n:name,km:km,date:date,cost:cost,note:note});
+  closeModal();showFeedback("✏️ Regjistrimi u përditësua");return;
+ }
+ /* 1) përditëson kartelën e shërbimit */
+ db.ref("serviset/"+k).update({n:name,int:int,km:km,date:date});
+ /* 2) shton zërin në librin e servisit */
+ db.ref("serviceLog").push({
+  k:k,n:name,km:km,date:date,cost:cost,note:note,
+  by:sessionStorage.getItem("userName")||"Admin",ts:Date.now()
+ });
+ /* nëse ishte i fshirë më parë, rikthehet automatikisht */
+ if(svHidden[k]){db.ref("serviset_fshire/"+k).remove();delete svHidden[k]}
+ closeModal();
+ showFeedback("✅ "+name+" u ruajt te shërbimet dhe te libri");
+}
+function editService(k){
+ if(!needAdmin())return;
+ const cur=svAll().find(s=>s.k===k)||{};
+ const nm=prompt("Emri i shërbimit:",cur.n);if(nm===null)return;
+ const iv=prompt("Intervali në km:",cur.int);if(iv===null)return;
+ const dt=prompt("Data e fundit (VVVV-MM-DD):",cur.date||"");if(dt===null)return;
+ db.ref("serviset/"+k).update({n:nm.toUpperCase(),int:parseInt(String(iv).replace(/\D/g,""),10)||10000,date:dt,km:Number(cur.km)||0});
+ showFeedback("✏️ U përditësua");
+}
+function delService(k){
+ if(!needAdmin())return;
+ const cur=svAll().find(s=>s.k===k)||{n:k};
+ if(!confirm("Fshi përfundimisht \""+cur.n+"\" nga lista?\n\nArtikulli do të zhduket plotësisht."))return;
+ /* fshihet nga baza DHE shënohet si i fshirë që të mos rikthehet nga lista standarde */
+ db.ref("serviset/"+k).remove();
+ db.ref("serviset_fshire/"+k).set(true);
+ svHidden[k]=true;renderServices();
+ showFeedback("🗑️ "+cur.n+" u fshi");
+}
+/* rikthen artikujt standardë të fshirë */
+function restoreServices(){
+ if(!needAdmin())return;
+ const del=Object.keys(svHidden).filter(k=>svHidden[k]);
+ if(!del.length){alert("Nuk ka artikuj të fshirë për t'u rikthyer.");return}
+ const names=del.map(k=>{const d=DEFAULT_SERVICES.find(x=>x.k===k);return"• "+(d?d.n:k.toUpperCase())}).join("\n");
+ if(!confirm("Rikthe këta "+del.length+" artikuj?\n\n"+names))return;
+ db.ref("serviset_fshire").remove();
+ svHidden={};renderServices();
+ showFeedback("↩️ Artikujt u rikthyen");
+}
+function addService(){
+ if(!needAdmin())return;
+ const nm=prompt("Emri i shërbimit të ri:");if(!nm)return;
+ const iv=prompt("Intervali në km:","10000");if(iv===null)return;
+ const key=nm.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")||("sv_"+Date.now());
+ db.ref("serviset/"+key).set({n:nm.toUpperCase(),int:parseInt(String(iv).replace(/\D/g,""),10)||10000,km:carKm||0,date:new Date().toISOString().slice(0,10)});
+ showFeedback("➕ Shërbimi u shtua");
+}
+
+/* =========================================================================
+   6b) LIBRI I SERVISIT — historiku i plotë i makinës
+   ========================================================================= */
+let logData={};
+function loadLog(){
+ db.ref("serviceLog").on("value",s=>{logData=s.val()||{};renderLog()},
+  err=>{console.warn("serviceLog:",err&&err.message);
+   const b=document.getElementById("lgList");if(b)b.innerHTML='<div class="empty">Nuk u lexua libri i servisit</div>'});
+}
+/* kthen regjistrimet si listë, të renditura nga më i riu te më i vjetri */
+function logEntries(){
+ return Object.keys(logData).map(id=>{
+  const v=logData[id]||{};
+  return {id:id,k:v.k||"",n:v.n||"SHËRBIM",km:Number(v.km)||0,date:v.date||"",
+          cost:Number(v.cost)||0,note:v.note||"",by:v.by||"",ts:Number(v.ts)||0};
+ }).sort((a,b)=>{
+  const da=a.date||"",dbb=b.date||"";
+  if(da!==dbb)return da<dbb?1:-1;
+  return b.ts-a.ts;
+ });
+}
+function fillLogFilters(all){
+ const fs=document.getElementById("lgFilter"),ys=document.getElementById("lgYear");
+ if(!fs||!ys)return;
+ const curF=fs.value,curY=ys.value;
+ const names=[...new Set(all.map(e=>e.n).filter(Boolean))].sort();
+ fs.innerHTML='<option value="">TË GJITHA SHËRBIMET</option>'+names.map(n=>`<option value="${n}">${n}</option>`).join("");
+ const years=[...new Set(all.map(e=>(e.date||"").slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort((a,b)=>b-a);
+ ys.innerHTML='<option value="">TË GJITHA</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join("");
+ if(names.includes(curF))fs.value=curF;
+ if(years.includes(curY))ys.value=curY;
+}
+function renderLog(){
+ renderServices();
+ const box=document.getElementById("lgList");if(!box)return;
+ const all=logEntries();
+ fillLogFilters(all);
+ const fN=document.getElementById("lgFilter").value,fY=document.getElementById("lgYear").value;
+ const list=all.filter(e=>(!fN||e.n===fN)&&(!fY||(e.date||"").slice(0,4)===fY));
+
+ /* përmbledhja llogaritet mbi të gjitha regjistrimet */
+ document.getElementById("lgCount").textContent=all.length;
+ const totCost=all.reduce((s,e)=>s+e.cost,0);
+ document.getElementById("lgCost").textContent=totCost.toLocaleString("sq-AL")+" L";
+ if(all.length){
+  const last=all[0];
+  document.getElementById("lgLast").textContent=(last.date||"—")+" • "+last.n;
+  const maxKm=Math.max(...all.map(e=>e.km));
+  document.getElementById("lgSince").textContent=(carKm>0&&maxKm>0)
+   ? Math.max(0,carKm-maxKm).toLocaleString("sq-AL")+" km" : "—";
+ }else{
+  document.getElementById("lgLast").textContent="—";
+  document.getElementById("lgSince").textContent="—";
+ }
+
+ if(!list.length){
+  box.innerHTML='<div class="empty">'+(all.length?"Asnjë regjistrim për filtrin e zgjedhur":"Asnjë servis i regjistruar ende.<br>Shëno një shërbim si i kryer ose shto regjistrim manual.")+'</div>';
+  return;
+ }
+ box.innerHTML=list.map((e,i)=>{
+  /* sa km/ditë kaluan nga servisi i mëparshëm i të njëjtit lloj */
+  const prev=all.filter(x=>x.k===e.k&&x.date<e.date).sort((a,b)=>a.date<b.date?1:-1)[0];
+  const meta=[];
+  if(e.km)meta.push("🛣️ "+e.km.toLocaleString("sq-AL")+" km");
+  if(prev&&prev.km&&e.km>prev.km)meta.push("Δ "+(e.km-prev.km).toLocaleString("sq-AL")+" km");
+  if(e.cost)meta.push("💰 "+e.cost.toLocaleString("sq-AL")+" L");
+  if(e.by)meta.push("👤 "+e.by);
+  const d=e.date?e.date.split("-").reverse().join("/"):"—";
+  return `<div class="item">
+   <div class="txt">
+     <div class="n">${e.n} <span class="tag ok">${d}</span></div>
+     <div class="d">${meta.join(" • ")||"—"}</div>
+     ${e.note?`<div class="d" style="opacity:.85">📝 ${e.note}</div>`:""}
+   </div>
+   <div class="act">
+     <button class="mini" style="color:var(--accent)" onclick="editLog('${e.id}')" title="Ndrysho">
+       <svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+     <button class="mini" style="color:var(--danger)" onclick="delLog('${e.id}')" title="Fshi">
+       <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+   </div></div>`;
+ }).join("");
+}
+function delLog(id){
+ if(!needAdmin())return;
+ const e=logData[id]||{};
+ if(!confirm("Fshi këtë regjistrim nga libri?\n\n"+(e.n||"")+" • "+(e.date||"")))return;
+ db.ref("serviceLog/"+id).remove();
+ showFeedback("🗑️ Regjistrimi u fshi");
+}
+function exportLog(){
+ const all=logEntries();
+ if(!all.length){alert("Nuk ka regjistrime për të eksportuar.");return}
+ let csv="Data;Sherbimi;Km;Kosto (L);Shenim;Nga\n";
+ all.forEach(e=>{
+  const clean=t=>String(t||"").replace(/[;\r\n]/g," ");
+  csv+=`${e.date};${clean(e.n)};${e.km};${e.cost};${clean(e.note)};${clean(e.by)}\n`;
+ });
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+ a.download="libri_servisit_aveo.csv";a.click();
+}
+
+/* =========================================================================
+   7) PËRDORUESIT
+   Menaxhimi me PIN (guestUsers / adminUsers / adminConfig.password) u hoq
+   më 28.08.2026. Tani përdoret vetëm nyja "lejuar/<uid>" me email-hyrje —
+   shih funksionet usrLista(), usrAprovo(), usrBlloko() më lart.
+   ========================================================================= */
+
+/* ---- ORA ---- */
+setInterval(()=>{
+ const t=new Date().toLocaleTimeString("sq-AL",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+ const c=document.getElementById("clock");if(c)c.textContent=t;
+ mirror("clock",t);
+},1000);
+
+/* =========================================================================
+   8) MOTI
+   ========================================================================= */
+const WMO={0:"KTHJELLËT",1:"KRYESISHT KTHJELLËT",2:"PJESËRISHT ME RE",3:"ME RE",45:"MJEGULL",48:"MJEGULL",
+51:"SHI I LEHTË",53:"SHI I LEHTË",55:"SHI I LEHTË",61:"SHI",63:"SHI",65:"SHI I FORTË",
+71:"BORË",73:"BORË",75:"BORË E FORTË",80:"RRESHJE",81:"RRESHJE",82:"RRESHJE TË FORTA",
+95:"STUHI",96:"STUHI ME BRESHËR",99:"STUHI ME BRESHËR"};
+function loadWeather(lat,lon){
+ const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
+ fetch(u).then(r=>r.json()).then(j=>{
+  const c=j.current,dy=j.daily;
+  document.getElementById("w-temp").textContent=Math.round(c.temperature_2m);
+  document.getElementById("w-hum").textContent=Math.round(c.relative_humidity_2m)+"%";
+  document.getElementById("w-desc").textContent=WMO[c.weather_code]||"MOT I NDRYSHUESHËM";
+  document.getElementById("w-max").textContent=Math.round(dy.temperature_2m_max[0])+"°C";
+  document.getElementById("w-min").textContent=Math.round(dy.temperature_2m_min[0])+"°C";
+ }).catch(()=>{document.getElementById("w-desc").textContent="MOTI JO I DISPONUESHËM"});
+}
+function initWeather(){
+ const D={lat:41.3236,lon:19.4565};
+ if(navigator.geolocation)navigator.geolocation.getCurrentPosition(
+  p=>loadWeather(p.coords.latitude.toFixed(3),p.coords.longitude.toFixed(3)),
+  ()=>loadWeather(D.lat,D.lon),{timeout:6000,maximumAge:900000});
+ else loadWeather(D.lat,D.lon);
+}
+
+/* =========================================================================
+   9) NISJA
+   ========================================================================= */
+/* -------------------------------------------------------------------------
+   LARTËSIA REALE E EKRANIT
+   Në telefon, shiriti i adresës rrëshqet dhe 100vh mbetet i ngrirë në vlerën
+   e vjetër. Kjo e zhvendos pamjen poshtë ndërsa zonat e prekjes mbeten lart,
+   prandaj "shtypja e 4-s" regjistrohej si "1". Matim lartësinë e vërtetë.
+   ------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------
+   ZHVENDOSJA E PREKJES NË MODALITETIN STANDALONE (homescreen)
+   iOS e ruan pozicionin e scroll-it kur mbyllet aplikacioni dhe e rikthen
+   në hapjen tjetër. Faqja rivizatohet nga e para lart, por shfletuesi mban
+   zhvendosjen e vjetër për prekjet — prandaj çdo klikim binte më poshtë.
+   Zgjidhja: ndalojmë rikthimin dhe e detyrojmë scroll-in në zero.
+   ------------------------------------------------------------------------- */
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+
+/* =========================================================================
+   TASTIERA NË iOS STANDALONE (homescreen)
+   -------------------------------------------------------------------------
+   Problemi: kur app-i hapet nga ekrani kryesor, Safari NUK e zvogëlon
+   viewport-in kur ngrihet tastiera. Meqë <body> është position:fixed me
+   height:100%, ekrani i hyrjes mbetet i centruar në lartësinë e plotë dhe
+   fushat e shkrimit fshihen poshtë tastierës — shkruaje pa e parë.
+
+   Zgjidhja: window.visualViewport na jep lartësinë VËRTET të dukshme.
+   E vendosim si --vvh dhe shtojmë klasën .kb sa është tastiera hapur.
+   Pastaj fusha aktive sillet brenda pamjes.
+
+   E sigurt: nëse visualViewport nuk ekziston (shfletues të vjetër), nuk
+   ndodh asgjë dhe faqja sillet saktësisht si më parë.
+   ========================================================================= */
+(function(){
+ const vv=window.visualViewport;
+ if(!vv)return;
+ const el=()=>document.getElementById("elogin");
+
+ function perditeso(){
+  const e=el(); if(!e)return;
+  /* Sa është zvogëluar pamja = lartësia e tastierës */
+  const tastiera=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+  document.documentElement.style.setProperty("--vvh",vv.height+"px");
+  e.classList.toggle("kb",tastiera>90);
+ }
+
+ /* Sill fushën aktive brenda pamjes — pas ridimensionimit të tastierës */
+ function shihFushen(){
+  const a=document.activeElement;
+  if(!a||!a.matches||!a.matches("#elogin input"))return;
+  setTimeout(()=>{
+   try{a.scrollIntoView({block:"center",behavior:"smooth"})}catch(err){}
+  },120);
+ }
+
+ vv.addEventListener("resize",()=>{perditeso();shihFushen()});
+ vv.addEventListener("scroll",perditeso);
+ document.addEventListener("focusin",ev=>{
+  if(ev.target.matches&&ev.target.matches("#elogin input")){perditeso();shihFushen()}
+ });
+ document.addEventListener("focusout",()=>setTimeout(perditeso,80));
+ window.addEventListener("orientationchange",()=>setTimeout(perditeso,300));
+ perditeso();
+ document.addEventListener("DOMContentLoaded",perditeso);
+})();
+
+function resetScroll(){
+ window.scrollTo(0,0);
+ document.documentElement.scrollTop=0;
+ document.body.scrollTop=0;
+}
+resetScroll();
+document.addEventListener("DOMContentLoaded",resetScroll);
+window.addEventListener("load",()=>{resetScroll();setTimeout(resetScroll,60);setTimeout(resetScroll,300)});
+window.addEventListener("pageshow",()=>{resetScroll();setTimeout(resetScroll,60)});
+window.addEventListener("orientationchange",()=>setTimeout(resetScroll,250));
+window.addEventListener("focus",()=>{if(!kbHapur())resetScroll()});
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible"){resetScroll();setTimeout(resetScroll,60)}
+});
+/* Çdo përpjekje e sistemit për të rrëshqitur dokumentin anulohet — POR jo
+   kur tastiera është hapur te ekrani i hyrjes: aty scroll-i është i
+   qëllimshëm (sjell fushën mbi tastierë) dhe anulimi do ta prishte.      */
+function kbHapur(){
+ const e=document.getElementById("elogin");
+ return !!(e&&e.classList.contains("kb"));
+}
+window.addEventListener("scroll",()=>{
+ if(kbHapur())return;
+ if(window.scrollY!==0)resetScroll();
+},{passive:true});
+
+function syncViewport(){resetScroll()}   /* ruhet emri për thirrjet ekzistuese */
+
+window.addEventListener("load",()=>{
+ syncTheme();syncHaptics();syncKohet();syncMenyraMT();buildHistSelectors();
+ try{const sl=JSON.parse(localStorage.getItem("bleSlots")||"null");
+     if(Array.isArray(sl)&&sl.length)bleSlots=sl;}catch(e){}
+ while(bleSlots.length<4)bleSlots.push({m:"",n:""});
+ bleMacRuajtur=bleSlots[0].m||"";
+ bleSyncLista();
+ blePragRuajtur=parseInt(localStorage.getItem("blePrag")||"-60",10);
+ mirror("blemin",(localStorage.getItem("bleMin")||"5")+" min");
+ mirror("blepraglarg",(localStorage.getItem("blePragLarg")||"-80")+" dBm");
+ mirror("blesek",(localStorage.getItem("bleSek")||"20")+" s");
+ syncBle();
+ resetScroll();
+ if(sessionStorage.getItem("isAuth"))showApp();
+ else document.getElementById("elogin").classList.add("active");
+ resetScroll();
+ initWeather();setInterval(initWeather,15*60*1000);
+ setInterval(renderGreeting,60000);
+});
+
+/* =========================================================================
+   10) 3D — LOGJIKA E PANDRYSHUAR
+   ========================================================================= */
+(function(){
+ const MODEL_URL="./chevrolet_aveo_sonic.glb";
+ let scene,camera,renderer,controls,carModel,sunroofMesh,raycaster,pointer,initialized=false,downPos=null;
+ const canvas=document.getElementById("canvas"),viewer=document.getElementById("viewer"),loading=document.getElementById("loading");
+
+ /* "active" = e kuqe apo jo (vjen nga e kyçura / e shkyçura)
+    "open"   = ta rrotullojmë derën apo jo (vjen nga sensori i derës).
+    Nëse "open" s'jepet (undefined), merr vlerën e "active" — kështu
+    gjithçka që e thërraste me dy argumenta punon saktësisht si më parë.   */
+window.setCarPartState=function(part,active,open){
+ if(open===undefined)open=active;
+ if(!carModel)return;
+ carModel.traverse(obj=>{
+  if(!obj.isMesh)return;
+  const n=(obj.name||"").toLowerCase();
+  const isEngine=part==="engine"&&(n.includes("hood")||n.includes("bonnet")||n.includes("kapot"));
+  /* çdo pjesë e derës (panel, dorezë, xham, kornizë) rrotullohet bashkë;
+     por të kuqe lyhen vetëm pjesët e forta — xhami jo */
+  const IS_DORE=part==="doors"&&n.includes("door");
+  const isDoor=IS_DORE&&!n.includes("_glass")&&!n.includes("xham")&&!n.includes("veshja");
+  if(!isEngine&&!IS_DORE)return;
+  if(!obj.userData.origSaved){obj.userData.origSaved=true;obj.userData.origPos=obj.position.clone();obj.userData.origRot=obj.rotation.clone()}
+  if(!obj.userData.isCloned){obj.material=Array.isArray(obj.material)?obj.material.map(m=>m.clone()):obj.material.clone();obj.userData.isCloned=true}
+  const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+  mats.forEach(m=>{
+   if(m._trueOrigEmissive===undefined){m._trueOrigEmissive=m.emissive?m.emissive.clone():new THREE.Color(0);m._trueOrigEI=m.emissiveIntensity??1;m._trueOrigColor=m.color?m.color.clone():new THREE.Color(1,1,1)}
+   if(active){if(m.emissive)m.emissive.setHex(0xff0000);m.emissiveIntensity=.8;if(m.color)m.color.setHex(0xff3b30)}
+   else{if(m.emissive)m.emissive.copy(m._trueOrigEmissive);m.emissiveIntensity=m._trueOrigEI;if(m.color)m.color.copy(m._trueOrigColor)}
+  });
+  if(IS_DORE){
+   /* Modeli i Aveo-s i ka menteshat e gatshme te GLB (boshti vertical në
+      buzën e përparme të derës) — mjafton rrotullimi rreth origjinës.
+      Bashkë me derën lëvizin: paneli, doreza, xhami dhe korniza e xhamit
+      (të gjitha nyjet door_fl* / door_fr* kanë të njëjtën menteshë).
+      Hapen VETËM dyert e përparme. Të pasmet (door_rl/door_rr) vetëm
+      lyhen të kuqe kur shkyçet. */
+   const eshteBallore=n.includes("door_f");
+   const majtas=n.includes("_fl");
+   obj.position.copy(obj.userData.origPos);
+   obj.rotation.copy(obj.userData.origRot);
+   if(open&&eshteBallore)obj.rotation.y+=majtas?-0.55:0.55;
+  }
+ })
+};
+
+ /* Theksimi i pjesës së prekur.
+    Më parë ndryshohej vetëm "emissive" (drita që lëshon materiali) — por
+    ngjyra bazë mbetej e bardhë/argjend si makina, dhe ciano mbi të bardhë
+    dilte thuajse e bardhë: mezi dukej.
+    Tani ndryshohet EDHE ngjyra bazë, si te setCarPartState() që duket mirë,
+    plus një pulsim i butë që e bën prekjen të dukshme edhe në diell.   */
+ function flashMesh(mesh,duration=400){
+  if(!mesh||!mesh.material)return;
+  const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+  mats.forEach(m=>{
+   if(!m.emissive)return;
+   /* ruaj gjendjen origjinale vetëm një herë */
+   if(m._fOld===undefined){
+    m._fOld=m.emissive.clone();
+    m._fOldI=m.emissiveIntensity??1;
+    m._fOldC=m.color?m.color.clone():null;
+   }
+   m.emissive.setHex(0x00b4d8);          /* ciano më i ngopur */
+   m.emissiveIntensity=1.1;
+   if(m.color)m.color.setHex(0x0a84ff);  /* blu i fortë — dallon nga bardha */
+  });
+  /* pulsim i lehtë gjatë kohëzgjatjes */
+  const t0=Date.now();
+  const puls=setInterval(()=>{
+   const k=(Date.now()-t0)/duration;
+   if(k>=1){clearInterval(puls);return}
+   const v=0.75+0.45*Math.abs(Math.sin(k*Math.PI*3));
+   mats.forEach(m=>{if(m.emissive)m.emissiveIntensity=v});
+  },60);
+  setTimeout(()=>{
+   clearInterval(puls);
+   mats.forEach(m=>{
+    if(!m.emissive||m._fOld===undefined)return;
+    m.emissive.copy(m._fOld);
+    m.emissiveIntensity=m._fOldI;
+    if(m.color&&m._fOldC)m.color.copy(m._fOldC);
+   });
+  },duration)
+ }
+ function partName(obj){
+  let s="";while(obj&&obj!==scene){s+=" "+(obj.name||"").toLowerCase();obj=obj.parent}
+  if(s.includes("upper")||s.includes("roof")||s.includes("sunroof")||s.includes("panoram")||s.includes("tavan"))return"sunroof";
+  if(s.includes("door")||s.includes("dyr")||s.includes("porta")||s.includes("detach_door"))return"door";
+  if(s.includes("hood")||s.includes("bonnet")||s.includes("kapot"))return"engine";
+  if(s.includes("light"))return null;                    /* dritat: pa veprim */
+  if((s.includes("glass")||s.includes("window")||s.includes("dritare"))&&!s.includes("roof"))return"windows";
+  return null
+ }
+ function trigger(part,mesh){
+  if(part==="door"){
+   flashMesh(mesh);
+   if(!isDoorsOpen){sendCommand("UNLOCK");showFeedback("🔓 Duke shkyçur dyert")}
+   else{sendCommand("LOCK");showFeedback("🔒 Duke mbyllur dyert")}
+  }else if(part==="engine"){
+   flashMesh(mesh);
+   if(isEngineRunning){sendCommand("STOP");setTimeout(()=>sendCommand("LOCK"),500);showFeedback("🛑 Motorri u fik & Dyert u kyçën!")}
+   else{sendCommand("TRIP_MODE");showFeedback("🚀 Trip Mode u aktivizua!")}
+  }else if(part==="sunroof"){
+   if(userRole==="guest"){showFeedback("⛔ Nuk keni akses për tavanin");return}
+   if(!confirm("A je i sigurt që do të lëvizësh TAVANIN?\n\n"+
+     "Sigurohu që nuk ka gjë mbi tavan dhe askush nuk ka duart aty."))return;
+   flashMesh(mesh,8000);sendCommand("SUNROOF");showFeedback("🪟 Duke lëvizur tavanin...")
+  }else if(part==="windows"){showFeedback("ℹ️ Përdor butonin XHAMAT në ekran")}
+ }
+ function tap(e){
+  if(!carModel)return;
+  const r=renderer.domElement.getBoundingClientRect();
+  pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  const hits=raycaster.intersectObject(carModel,true);if(!hits.length)return;
+  const hit=hits[0];if(hit.object===sunroofMesh)return trigger("sunroof",hit.object);
+  const p=partName(hit.object);if(p)trigger(p,hit.object);else showFeedback("🤔 Pjesë e panjohur")
+ }
+ function resize(){if(!renderer)return;const w=Math.max(viewer.clientWidth,100),h=Math.max(viewer.clientHeight,100);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+ window.__resize3D=resize;
+
+ /* 0 = 3/4 ballor (si në dizajn) • 1 = anash • 2 = 3/4 prapa • 3 = nga lart */
+ const VIEWS=[[4.9,2.5,6.4],[7.6,1.9,0],[4.6,2.6,-6.2],[0,8.4,.2]];
+ const START=VIEWS[0];
+ window.setView=function(i){
+  if(!camera||!controls)return;
+  camera.position.set(VIEWS[i][0],VIEWS[i][1],VIEWS[i][2]);controls.update();
+  document.querySelectorAll("#dots b").forEach((b,k)=>b.classList.toggle("on",k===i));
+ };
+
+ function init(){
+  if(initialized)return;initialized=true;
+  const w=Math.max(viewer.clientWidth,100),h=Math.max(viewer.clientHeight,100);
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(38,w/h,.1,1000);camera.position.set(START[0],START[1],START[2]);
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h,false);
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+
+  /* ndriçim studio: kyç + mbushës i ftohtë + rim blu nga prapa */
+  scene.add(new THREE.AmbientLight(0xffffff,.55));
+  scene.add(new THREE.HemisphereLight(0xbfe4ff,0x0a0f16,.65));
+  const d=new THREE.DirectionalLight(0xffffff,1.05);d.position.set(5,9,7);scene.add(d);
+  const d2=new THREE.DirectionalLight(0x9fd8ff,.55);d2.position.set(-7,4,-3);scene.add(d2);
+  const d3=new THREE.DirectionalLight(0x22c6ff,.7);d3.position.set(0,2.5,-8);scene.add(d3);
+
+  controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true;controls.dampingFactor=.09;controls.enablePan=false;
+  controls.minDistance=4;controls.maxDistance=13;
+  controls.minPolarAngle=Math.PI/6;controls.maxPolarAngle=Math.PI/2.12;
+  controls.autoRotate=true;controls.autoRotateSpeed=.55;
+  /* ndalon vetërrotullimin sapo prek ekranin */
+  renderer.domElement.addEventListener("pointerdown",()=>{controls.autoRotate=false},{once:true});
+  raycaster=new THREE.Raycaster();pointer=new THREE.Vector2();
+
+  new THREE.GLTFLoader().load(MODEL_URL,g=>{
+   carModel=g.scene;
+   const pearl=new THREE.Color(0xF2F4F5);
+   carModel.traverse(o=>{if(!o.isMesh||!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{const n=String(m.name||"").toLowerCase();if(n==="carpaint"||n.includes("carpaint")||n==="body"){m.color.copy(pearl);if("metalness"in m)m.metalness=.35;if("roughness"in m)m.roughness=.28}})});
+   const box=new THREE.Box3().setFromObject(carModel),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1,scale=7.9/max;
+   carModel.scale.setScalar(scale);
+   carModel.position.x=-center.x*scale;carModel.position.z=-center.z*scale;carModel.position.y=-box.min.y*scale;
+   scene.add(carModel);
+   const sg=new THREE.PlaneGeometry(size.x*.28,size.z*.20),sm=new THREE.MeshStandardMaterial({color:0x050505,roughness:.1,metalness:.8,side:THREE.DoubleSide});
+   sunroofMesh=new THREE.Mesh(sg,sm);sunroofMesh.rotation.x=-Math.PI/2;
+   sunroofMesh.position.set(center.x,box.max.y,center.z-size.z*.12);carModel.add(sunroofMesh);
+
+   /* unaza ndriçuese nën makinë (si në dizajn) */
+   const carH=size.y*scale,carL=Math.max(size.x,size.z)*scale;
+   const ring=new THREE.Mesh(
+     new THREE.RingGeometry(carL*.42,carL*.455,96),
+     new THREE.MeshBasicMaterial({color:0x22c6ff,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false})
+   );
+   ring.rotation.x=-Math.PI/2;ring.position.y=.02;scene.add(ring);
+   const glow=new THREE.Mesh(
+     new THREE.CircleGeometry(carL*.52,72),
+     new THREE.MeshBasicMaterial({color:0x0a84ff,transparent:true,opacity:.13,depthWrite:false})
+   );
+   glow.rotation.x=-Math.PI/2;glow.position.y=.01;scene.add(glow);
+
+   controls.target.set(0,carH*.42,0);controls.update();
+   loading.style.display="none";
+   setCarPartState("engine",isEngineRunning);
+   setCarPartState("doors",isDoorsOpen,deraRealishtHapur);
+  },undefined,e=>{loading.innerHTML="⚠️ Modeli 3D nuk u ngarkua<br><span style=\"opacity:.7\">vendos chevrolet_aveo_sonic.glb pranë index.html</span>";console.error(e)});
+
+  canvas.addEventListener("pointerdown",e=>downPos={x:e.clientX,y:e.clientY});
+  canvas.addEventListener("pointerup",e=>{if(!downPos)return;const dx=e.clientX-downPos.x,dy=e.clientY-downPos.y;downPos=null;if(Math.hypot(dx,dy)<8)tap(e)});
+  window.addEventListener("resize",resize);
+  window.addEventListener("orientationchange",()=>setTimeout(resize,300));
+  if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe(viewer);
+  (function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera)})();
+ }
+ init();
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
