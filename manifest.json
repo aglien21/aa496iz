@@ -1,7 +1,7 @@
 {
-  "name": "AVEO DIGITAL REMOTE",
-  "short_name": "Aveo Remote",
-  "description": "Kontroll në distancë për Chevrolet Aveo Sonic",
+  "name": "i30 DIGITAL REMOTE",
+  "short_name": "i30 Remote",
+  "description": "Kontroll në distancë për Hyundai i30 N",
   "lang": "sq",
   "dir": "ltr",
   "start_url": "./index.html",
