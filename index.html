@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="i30 Remote">
+<meta name="apple-mobile-web-app-title" content="Aveo Remote">
 <meta name="theme-color" content="#05070b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>i30 DIGITAL REMOTE</title>
+<title>AVEO DIGITAL REMOTE</title>
 
 <!-- IKONA E APLIKACIONIT (homescreen) -->
-<link rel="apple-touch-icon" href="logo.png">
-<link rel="apple-touch-icon" sizes="180x180" href="logo.png">
-<link rel="icon" type="image/png" href="logo.png">
-<link rel="shortcut icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png?v=16">
+<link rel="apple-touch-icon" sizes="180x180" href="logo.png?v=16">
+<link rel="icon" type="image/png" href="logo.png?v=16">
+<link rel="shortcut icon" href="logo.png?v=16">
 <link rel="manifest" href="manifest.json">
 
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
@@ -135,6 +135,7 @@ body.light .viewer{background:radial-gradient(ellipse at 50% 62%,rgba(10,132,255
 .dots{position:absolute;left:0;right:0;bottom:9px;z-index:4;display:flex;justify-content:center;gap:5px}
 .dots b{width:6px;height:6px;border-radius:4px;background:rgba(255,255,255,.28);transition:.25s;border:0;padding:0}
 .dots b.on{width:18px;background:var(--accent)}
+.credits3d{position:absolute;right:8px;bottom:7px;z-index:4;font-size:8px;letter-spacing:.4px;color:rgba(255,255,255,.45);pointer-events:none}
 #feedback{position:absolute;top:60px;left:50%;transform:translateX(-50%) translateY(-6px);z-index:6;
   background:rgba(6,10,16,.9);border:1px solid var(--accent);color:#fff;padding:6px 12px;border-radius:11px;
   font-size:10px;font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;transition:.22s}
@@ -513,9 +514,9 @@ body.guest .gnote{display:block}
 <!-- ============ HYRJA ME EMAIL ============ -->
 <div id="elogin" class="active">
   <div class="loginhead">
-    <img id="elogo" src="logo.png" alt="Logo" onerror="this.style.display='none'">
+    <img id="elogo" src="logo.png?v=16" alt="Logo" onerror="this.style.display='none'">
     <div class="loginbox">
-      <h1><i>i30</i> DIGITAL REMOTE</h1>
+      <h1><i>Aveo</i> DIGITAL REMOTE</h1>
       <p id="eSub">HYR NË LLOGARINË TËNDE</p>
     </div>
   </div>
@@ -548,7 +549,7 @@ body.guest .gnote{display:block}
 <!-- ============ DRAWER ============ -->
 <div id="scrim" onclick="closeDrawer()"></div>
 <aside id="drawer">
-  <h3><i>i30</i> DIGITAL REMOTE</h3>
+  <h3><i>Aveo</i> DIGITAL REMOTE</h3>
   <div class="dline">ORA: <span id="clock">--:--:--</span> • ROLI: <span id="d-role">--</span></div>
   <button class="ditem" onclick="sendCommand('AC_TOGGLE');closeDrawer()">
     <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3.5 7.5l17 9M20.5 7.5l-17 9"/><path d="M12 7l2.4-2.4M12 7L9.6 4.6M12 17l2.4 2.4M12 17l-2.4 2.4"/></svg>
@@ -584,7 +585,7 @@ body.guest .gnote{display:block}
   <header class="top">
     <button class="iconbtn" onclick="openDrawer()">
       <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg></button>
-    <div class="brand"><i>i30</i> DIGITAL REMOTE</div>
+    <div class="brand"><i>Aveo</i> DIGITAL REMOTE</div>
     <div class="themepill" onclick="toggleDarkMode()">
       <span class="tp" id="tp-sun"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
       <span class="tp on" id="tp-moon"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span>
@@ -649,13 +650,14 @@ body.guest .gnote{display:block}
       </div>
       <div id="feedback"></div>
       <div id="loading"><div><div class="spin"></div>Duke ngarkuar modelin 3D...</div></div>
+      <div class="credits3d">© Modeli 3D: _the.render.box_ · CC BY 4.0</div>
     </div>
 
-    <div class="gnote">Prek <b>KAPAKUN</b> për <b>TRIP MODE</b> • prek <b>DYERT</b> për t'i hapur/mbyllur</div>
+    <div class="gnote">Prek <b>KAPAKUN</b> për <b>TRIP MODE</b> • <b>DYERT</b> për t'i hapur/mbyllur • <b>Butoni fizik</b>: 1 shtypje = NDEZ / FIK</div>
 
     <!-- 8 butona ne rrjet 4x2 kompakt -->
     <!-- Rreshti 1: NDIZ · SHKYÇ · UDHËTIM · MBYLLJE TOTALE
-         Rreshti 2: XHAMAT · TAVANI · GPS · ÇELËSI SERVISIT -->
+         Rreshti 2: XHAMAT · GPS · ÇELËSI SERVISIT -->
     <div class="actions">
       <button id="btn-engine" class="btn bgreen" onclick="sendCommand('START')">
         <span id="icon-engine"><svg class="ico-lg" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></span>
@@ -677,9 +679,6 @@ body.guest .gnote{display:block}
         <svg class="ico-lg" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="9" rx="2.5"/><path d="M3 13.5h18"/><path d="M6.5 9 8 6h8l1.5 3"/></svg>
         <span class="lbl">XHAMAT</span></button>
 
-      <button id="btn-sunroof" class="btn borange" onclick="tavaniSiguri()">
-        <svg class="ico-lg" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2.5"/><rect x="6" y="10" width="12" height="4" rx="1.4"/></svg>
-        <span class="lbl">TAVANI</span></button>
 
       <button id="btn-gps" class="btn bgreen" onclick="sendCommand('GPS')">
         <svg class="ico-lg" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="2.8"/></svg>
@@ -846,13 +845,13 @@ body.guest .gnote{display:block}
       <div class="row"><span>REAGIMI (TINGULL)</span><b class="green" onclick="toggleHaptics()" data-m="haptics">AKTIV</b></div>
       <div class="row"><span>ROLI</span><b data-m="role">--</b></div>
       <div class="row"><span>ORA</span><b data-m="clock">--:--:--</b></div>
-      <div class="row"><span>MQTT</span><b data-m="online">--</b></div>
+      <div class="row"><span>MAKINA (MQTT)</span><b data-m="online">--</b></div>
     </div>
 
     <div class="card">
       <div class="title">KOHËT E VEPRIMEVE</div>
       <div class="row"><span>KOHA E XHAMAVE</span><b class="accent" onclick="setKohaXhamat()" data-m="txhamat">4500 ms</b></div>
-      <div class="row"><span>KOHA E KANDELËS</span><b class="accent" onclick="setKohaKandele()" data-m="tkandele">3000 ms</b></div>
+      <div class="row"><span>KOHA E KANDELËS</span><b class="accent" onclick="setKohaKandele()" data-m="tkandele">5000 ms</b></div>
       <div class="row"><span>MBYLLJA TOTALE</span><b class="green" onclick="toggleMenyraMT()" data-m="mtmenyra">E SIGURT</b></div>
     </div>
 
@@ -1059,13 +1058,53 @@ body.guest .gnote{display:block}
    1) FIREBASE + MQTT — IDENTIKE ME ORIGJINALIN
    ========================================================================= */
 const firebaseConfig={
- apiKey:"AIzaSyB5vAdwGuUd7oFjhxsyhuUSH84TXXSbtQo",
- authDomain:"ab592no.firebaseapp.com",
- databaseURL:"https://ab592no-default-rtdb.europe-west1.firebasedatabase.app",
- projectId:"ab592no",storageBucket:"ab592no.firebasestorage.app",
- messagingSenderId:"900777917500",appId:"1:900777917500:web:e9b29ed2d1eb2dc2c8d739"
+ apiKey:"AIzaSyCfTzuQxNhCMKQ3N7QqErSaaVLSB7O4t_k",
+ authDomain:"aa496iz.firebaseapp.com",
+ databaseURL:"https://aa496iz-default-rtdb.europe-west1.firebasedatabase.app",
+ projectId:"aa496iz",storageBucket:"aa496iz.firebasestorage.app",
+ messagingSenderId:"372026781809",appId:"1:372026781809:web:e25700aee5049da2802bd0"
 };
+/* ^^^ PROJEKT I RI FIREBASE per Aveo-n — ploteso me vlerat nga
+   Firebase Console > Project settings > Web app. Deri sa t'i vendosesh,
+   app-i nuk lidhet me Firebase (qe eshte qellimi: mos u lidh KURRE me
+   projektin e i30-s). */
 if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+
+/* =========================================================================
+   VERSIONI I LOGOS — NDRYSHO VETEM KETE RRESHT kur nderron logo.png.
+   Te gjitha lidhjet e imazhit marrin ?v=... automatikisht, keshtu qe
+   telefoni dhe browser-i e shkarkojne versionin e re MENJEHERE, pa e
+   fshire cache-n me dore. (GitHub Pages mban cache ~10 minuta pa kete.)
+   ========================================================================= */
+const VER_LOGO="16";
+
+/* =========================================================================
+   SERVICE WORKER — i nevojshem qe Android-i ta instalojë app-in si WebAPK
+   (vetëm ashtu ikona në ekranin kryesor mund të përditësohet vetë).
+   Strategjia është network-first (shih sw.js): app-i merr gjithmonë
+   versionin e re; cache përdoret vetëm kur s'ka internet.
+   Nëse dështon (p.sh. faqe e hapur si file://) app-i punon normalisht.
+   ========================================================================= */
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("sw.js").then(r=>{
+   /* kur ka version te re te SW, aktivizoje menjehere */
+   if(r&&r.waiting)r.waiting.postMessage({type:"SKIP"});
+  }).catch(e=>console.warn("SW:",e&&e.message));
+ });
+}
+
+(function(){
+ const v="?v="+VER_LOGO;
+ try{
+  document.querySelectorAll('link[rel*="icon"]').forEach(l=>{
+   const h=l.getAttribute("href")||"";
+   if(h.indexOf("logo.png")===0)l.setAttribute("href","logo.png"+v);
+  });
+  const e=document.getElementById("elogo");
+  if(e)e.src="logo.png"+v;
+ }catch(err){}
+})();
 const db=firebase.database();
 
 /* -------------------------------------------------------------------------
@@ -1157,7 +1196,7 @@ const MQTT_PORT=8884;                 /* WSS për shfletuesin */
 
 const mqttClient=new Paho.Client(MQTT_HOST,MQTT_PORT,"/mqtt","App_"+Math.random().toString(16).slice(2,8));
 
-let carTimer,isMqttConnected=false,isEngineRunning=false,userRole="guest";
+let carTimer,carLastMsgAt=0,carOnline=false,isMqttConnected=false,isEngineRunning=false,userRole="guest";
 let isDoorsOpen=false,isKeyActive=false,carKm=0,isAcOn=false;
 /* Dera REALE sipas sensorit (fusha "do" nga ESP-ja).
    Ndryshe nga isDoorsOpen (që do të thotë vetëm "e shkyçur"), kjo tregon
@@ -1285,7 +1324,7 @@ window.addEventListener("pagehide",()=>{
 /* ---------- KOHËT E VEPRIMEVE (dërgohen te ESP32 me CFG:) ---------- */
 function syncKohet(){
  mirror("txhamat",(localStorage.getItem("tXhamat")||"4500")+" ms");
- mirror("tkandele",(localStorage.getItem("tKandele")||"3000")+" ms");
+ mirror("tkandele",(localStorage.getItem("tKandele")||"5000")+" ms");
 }
 function setKohaXhamat(){
  if(!needAdmin())return;
@@ -1300,7 +1339,7 @@ function setKohaXhamat(){
 }
 function setKohaKandele(){
  if(!needAdmin())return;
- const cur=localStorage.getItem("tKandele")||"3000";
+ const cur=localStorage.getItem("tKandele")||"5000";
  const v=prompt("Koha e kandelës në milisekonda\n(pritja para ndezjes së motorit)\n\nP.sh. 3000 = 3 sekonda:",cur);
  if(v===null)return;
  const n=parseInt(String(v).replace(/\D/g,""),10);
@@ -1692,10 +1731,11 @@ function closeDrawer(){document.getElementById("drawer").classList.remove("on");
 /* =========================================================================
    4) KOMANDAT — IDENTIKE
    ========================================================================= */
-function showFeedback(t){
+function showFeedback(t,dur){
  const e=document.getElementById("feedback");
  e.textContent=t;e.classList.add("show");
- clearTimeout(showFeedback.t);showFeedback.t=setTimeout(()=>e.classList.remove("show"),1800)
+ clearTimeout(showFeedback.t);
+ showFeedback.t=setTimeout(()=>e.classList.remove("show"),dur||1800)
 }
 function toggleKey(){sendCommand(isKeyActive?"KEY_OFF":"KEY_ON")}
 
@@ -1725,21 +1765,17 @@ async function mbylljeHapPasHapi(){
  const b=document.getElementById("btn-allclose");
  const prit=ms=>new Promise(r=>setTimeout(r,ms));
  const hap=(cmd,txt,ms)=>{
-  sendCommand(cmd);
+  if(!sendCommand(cmd))throw new Error("offline");   /* pa lidhje -> ndalet */
   showFeedback(txt);
   if(b)b.querySelector(".lbl").textContent=txt;
   return prit(ms);
  };
  try{
-  const tXhamat=parseInt(localStorage.getItem("tXhamat")||"6000",10);
-  await hap("KUADRI_ON",   "1/5 Kuadri...",        3000);
-  await hap("SUNROOF_RAW", "2/5 Tavani...",        1200);
-  await hap("WINDOWS_RAW", "3/5 Xhamat...",        tXhamat+1500);
-  /* prit sa të mbushen 8s nga pulsi i tavanit */
-  const mbetur=Math.max(0, 8000-(1200+tXhamat+1500));
-  if(mbetur>0)await prit(mbetur);
-  await hap("KUADRI_OFF",  "4/5 Fik kuadrin...",   1500);
-  await hap("LOCK",        "5/5 Kyç dyert...",     1200);
+  const tXhamat=parseInt(localStorage.getItem("tXhamat")||"4500",10);
+  await hap("KUADRI_ON",   "1/4 Kuadri...",        1500);
+  await hap("WINDOWS_RAW", "2/4 Xhamat...",        tXhamat+1500);
+  await hap("KUADRI_OFF",  "3/4 Fik kuadrin...",   1500);
+  await hap("LOCK",        "4/4 Kyç dyert...",     1200);
   showFeedback("✅ Mbyllja totale përfundoi");
   buzz([30,60,30]);
  }catch(e){
@@ -1751,10 +1787,10 @@ async function mbylljeHapPasHapi(){
 }
 
 /* =========================================================================
-   SIGURIA E XHAMAVE DHE TAVANIT
+   SIGURIA E XHAMAVE
    Të njëjtin konfirmim si MBYLLJA TOTALE. Arsyeja është fizike:
-   këto dy komanda lëvizin motorë realë. Nëse dikush ka dorën te xhami,
-   ose ka diçka mbi tavan, një prekje e rastësishme në xhep bën dëm.
+   kjo komandë lëviz motorë realë. Nëse dikush ka dorën te xhami,
+   një prekje e rastësishme në xhep bën dëm.
    Nuk ndryshon ASGJË te komandat — vetëm shtohet pyetja para dërgimit.
    ========================================================================= */
 function xhamatSiguri(){
@@ -1762,14 +1798,9 @@ function xhamatSiguri(){
  if(!confirm("A je i sigurt që do të mbyllësh XHAMAT?\n\n"+
    "Motorët do të punojnë "+(t/1000).toFixed(1)+" sekonda.\n"+
    "Sigurohu që askush nuk ka duart te xhamat."))return;
- sendCommand("WINDOWS");
+ if(!sendCommand("WINDOWS"))return;
 }
 
-function tavaniSiguri(){
- if(!confirm("A je i sigurt që do të lëvizësh TAVANIN?\n\n"+
-   "Sigurohu që nuk ka gjë mbi tavan dhe askush nuk ka duart aty."))return;
- sendCommand("SUNROOF");
-}
 
 function toggleMenyraMT(){
  const v=localStorage.getItem("mtHapPasHapi")==="1"?"0":"1";
@@ -2389,7 +2420,19 @@ function syncMenyraMT(){
 }
 function sendCommand(cmd){
  if(!topicCmd){showFeedback("⚠️ Cilësimet MQTT s'u ngarkuan");return false}
- if(!isMqttConnected){initMQTT();alert("Nuk ka lidhje me makinën.\nDuke u rilidhur...");return false}
+ if(!isMqttConnected){
+  initMQTT();
+  showFeedback("⚠️ Nuk je i lidhur me makinën — po rilidhem…",3500);
+  return false
+ }
+ /* MAKINA NUK PERGJIGJET: nuk e shtirem sikur po ekzekutohet komanda.
+    Deri tani app-i shfaqte "Duke shkyçur dyert" edhe pa pllake te ndezur,
+    sepse kontrollohej vetem lidhja e telefonit me brokerin.              */
+ if(!makinaOnline()){
+  if(mqttClient&&mqttClient.isConnected&&mqttClient.isConnected())pingCar(false);
+  showFeedback("⚠️ Makina nuk përgjigjet — nuk je i lidhur akoma",3500);
+  return false
+ }
  try{
   const m=new Paho.Message(cmd);m.destinationName=topicCmd;m.qos=1;mqttClient.send(m);
   return true;
@@ -2410,11 +2453,14 @@ function fabRefresh(){
  initWeather();
  if(window.__resize3D)window.__resize3D();
 }
+function makinaOnline(){
+ return carOnline && carLastMsgAt>0 && (Date.now()-carLastMsgAt)<=CAR_HESHTJE_MS;
+}
 function setOnline(ok){
+ carOnline=!!ok;
+ if(ok)carLastMsgAt=Date.now();
  const o=document.getElementById("val-online");
- o.textContent=ok?"i30 ONLINE":"i30 OFFLINE";o.className="v "+(ok?"green":"red");
- const m=document.getElementById("mqtt");m.textContent=ok?"OK":"ERR";m.className=ok?"green":"red";
- document.getElementById("mqttDot").className=ok?"dot on":"dot";
+ o.textContent=ok?"AVEO ONLINE":"AVEO OFFLINE";o.className="v "+(ok?"green":"red");
  mirror("online",ok?"ONLINE":"OFFLINE",ok?"green":"red");
  const g=document.getElementById("val-gps");
  if(!g.dataset.live){g.textContent=ok?"AKTIV":"JO AKTIV";g.className="v "+(ok?"green":"red");mirror("gps",ok?"AKTIV":"JO AKTIV",ok?"green":"red")}
@@ -2425,6 +2471,18 @@ function setOnline(ok){
  if(!ok){s.dataset.live="";s.textContent="--";s.className="v";mirror("signal","--")}
  else if(!s.dataset.live){s.textContent="...";s.className="v";mirror("signal","...")}
 }
+/* RRESHTI "MQTT" = lidhja e TELEFONIT me brokerin. Kjo NUK do te thote qe
+   makina eshte online: brokeri publik pergjigjet gjithmone, edhe kur pllaka
+   s'eshte e ndezur. Prandaj ndahen dy gjendje:
+     setBroker() = telefoni ka lidhje me brokerin
+     setOnline() = MAKINA ka dhene shenjale (ka ardhur nje status)
+   Makina quhet offline nese s'vjen asnje status per CAR_HESHTJE_MS.
+   ESP32-ja dergon status te pakten cdo 120 s (shih loop: lastStatusSend). */
+const CAR_HESHTJE_MS=150000;
+function setBroker(ok){
+ const m=document.getElementById("mqtt");if(m){m.textContent=ok?"OK":"ERR";m.className=ok?"green":"red"}
+ const d=document.getElementById("mqttDot");if(d)d.className=ok?"dot on":"dot";
+}
 let mqttBusy=false,retryDelay=2000;
 function initMQTT(){
  if(isMqttConnected||mqttBusy)return;
@@ -2434,18 +2492,22 @@ function initMQTT(){
   mqttClient.connect({useSSL:true,reconnect:true,timeout:12,keepAliveInterval:20,cleanSession:true,
    onSuccess:()=>{
     mqttBusy=false;retryDelay=2000;
-    isMqttConnected=true;mqttClient.subscribe(topicStatus);setOnline(true);pingCar(false)
+    isMqttConnected=true;mqttClient.subscribe(topicStatus);setBroker(true);
+    /* NUK e shpallim makinen online vetem se u lidh telefoni: presim nje
+       status. Nese makina punon, pergjigjet menjehere ndaj REFRESH.      */
+    if(Date.now()-carLastMsgAt>CAR_HESHTJE_MS)setOnline(false);
+    pingCar(false)
    },
    onFailure:(e)=>{
     console.warn("MQTT:",e&&e.errorMessage);
-    mqttBusy=false;isMqttConnected=false;setOnline(false);
+    mqttBusy=false;isMqttConnected=false;setOnline(false);setBroker(false);
     setTimeout(initMQTT,retryDelay);
     retryDelay=Math.min(retryDelay*1.6,20000);   /* prapavijë në rritje */
    }})
- }catch(e){mqttBusy=false;setOnline(false);setTimeout(initMQTT,retryDelay)}
+ }catch(e){mqttBusy=false;setOnline(false);setBroker(false);setTimeout(initMQTT,retryDelay)}
 }
 mqttClient.onConnectionLost=r=>{
- isMqttConnected=false;mqttBusy=false;setOnline(false);
+ isMqttConnected=false;mqttBusy=false;setOnline(false);setBroker(false);
  if(!r||r.errorCode!==0)setTimeout(initMQTT,1200);
 };
 
@@ -2459,10 +2521,13 @@ setInterval(()=>{
  if(!topicCmd)return;              /* topikët ende s'janë ngarkuar */
  const live=mqttClient.isConnected&&mqttClient.isConnected();
  if(!live){
-  if(isMqttConnected){isMqttConnected=false;setOnline(false)}
+  if(isMqttConnected){isMqttConnected=false;setOnline(false);setBroker(false)}
   initMQTT();
  }else{
-  if(!isMqttConnected){isMqttConnected=true;setOnline(true)}
+  if(!isMqttConnected){isMqttConnected=true;setBroker(true)}
+  /* Makina quhet online VETEM kur vjen status. Nese s'vjen gje per
+     CAR_HESHTJE_MS (ESP32 dergon te pakten cdo 120 s), e shpallim offline. */
+  if(carLastMsgAt>0 && Date.now()-carLastMsgAt>CAR_HESHTJE_MS)setOnline(false);
   pingCar(false);          /* mban gjallë edhe rrjedhën e statusit */
  }
 },15000);
@@ -2504,10 +2569,11 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
 });
 window.addEventListener("online",()=>{retryDelay=2000;initMQTT()});
-window.addEventListener("offline",()=>{isMqttConnected=false;setOnline(false)});
+window.addEventListener("offline",()=>{isMqttConnected=false;setOnline(false);setBroker(false)});
 
 mqttClient.onMessageArrived=msg=>{
- clearTimeout(carTimer);setOnline(true);
+ clearTimeout(carTimer);carLastMsgAt=Date.now();setOnline(true);
+ carTimer=setTimeout(()=>{if(Date.now()-carLastMsgAt>=CAR_HESHTJE_MS-1000)setOnline(false)},CAR_HESHTJE_MS);
  try{
   const d=JSON.parse(msg.payloadString);
 
@@ -3278,7 +3344,7 @@ function exportLog(){
  });
  const a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
- a.download="libri_servisit_i30.csv";a.click();
+ a.download="libri_servisit_aveo.csv";a.click();
 }
 
 /* =========================================================================
@@ -3439,43 +3505,49 @@ window.addEventListener("load",()=>{
    10) 3D — LOGJIKA E PANDRYSHUAR
    ========================================================================= */
 (function(){
- const MODEL_URL="./2018_hyundai_i30_n.glb";
- let scene,camera,renderer,controls,carModel,sunroofMesh,raycaster,pointer,initialized=false,downPos=null;
+ const MODEL_URL="./chevrolet_aveo_sonic.glb";
+ let scene,camera,renderer,controls,carModel,raycaster,pointer,initialized=false,downPos=null;
  const canvas=document.getElementById("canvas"),viewer=document.getElementById("viewer"),loading=document.getElementById("loading");
 
  /* "active" = e kuqe apo jo (vjen nga e kyçura / e shkyçura)
     "open"   = ta rrotullojmë derën apo jo (vjen nga sensori i derës).
     Nëse "open" s'jepet (undefined), merr vlerën e "active" — kështu
     gjithçka që e thërraste me dy argumenta punon saktësisht si më parë.   */
- window.setCarPartState=function(part,active,open){
-  if(open===undefined)open=active;
-  if(!carModel)return;
-  carModel.traverse(obj=>{
-   if(!obj.isMesh)return;
-   const n=(obj.name||"").toLowerCase();
-   const isEngine=part==="engine"&&(n.includes("hood")||n.includes("bonnet")||n.includes("kapot"));
-   const isDoor=part==="doors"&&(n.includes("detach_door_l")||n.includes("detach_door_r")||n.includes("door"));
-   if(!isEngine&&!isDoor)return;
-   if(!obj.userData.origSaved){obj.userData.origSaved=true;obj.userData.origPos=obj.position.clone();obj.userData.origRot=obj.rotation.clone()}
-   if(!obj.userData.isCloned){obj.material=Array.isArray(obj.material)?obj.material.map(m=>m.clone()):obj.material.clone();obj.userData.isCloned=true}
-   const mats=Array.isArray(obj.material)?obj.material:[obj.material];
-   mats.forEach(m=>{
-    if(m._trueOrigEmissive===undefined){m._trueOrigEmissive=m.emissive?m.emissive.clone():new THREE.Color(0);m._trueOrigEI=m.emissiveIntensity??1;m._trueOrigColor=m.color?m.color.clone():new THREE.Color(1,1,1)}
-    if(active){if(m.emissive)m.emissive.setHex(0xff0000);m.emissiveIntensity=.8;if(m.color)m.color.setHex(0xff3b30)}
-    else{if(m.emissive)m.emissive.copy(m._trueOrigEmissive);m.emissiveIntensity=m._trueOrigEI;if(m.color)m.color.copy(m._trueOrigColor)}
-   });
-   if(isDoor){
-    const right=n.includes("_r")||n.includes("right")||n.includes("_fr")||n.endsWith("_r");
-    obj.position.copy(obj.userData.origPos);obj.rotation.copy(obj.userData.origRot);
-    if(open){          /* më parë: if(active) — tashmë hapet vetëm me sensor */
-     const angle=right?.42:-.42,hingeX=right?-.05:.05,hingeZ=1.1,slide=-.25;
-     obj.rotation.y+=angle;const c=Math.cos(angle),s=Math.sin(angle);
-     const dx=hingeX-(hingeX*c+hingeZ*s),dz=hingeZ-(-hingeX*s+hingeZ*c);
-     obj.position.x+=dx;obj.position.z+=dz+slide;
-    }
-   }
-  })
- };
+window.setCarPartState=function(part,active,open){
+ if(open===undefined)open=active;
+ if(!carModel)return;
+ carModel.traverse(obj=>{
+  if(!obj.isMesh)return;
+  const n=(obj.name||"").toLowerCase();
+  const isEngine=part==="engine"&&(n.includes("hood")||n.includes("bonnet")||n.includes("kapot"));
+  /* çdo pjesë e derës (panel, dorezë, xham, kornizë) rrotullohet bashkë;
+     por të kuqe lyhen vetëm pjesët e forta — xhami jo */
+  const IS_DORE=part==="doors"&&n.includes("door");
+  const isDoor=IS_DORE&&!n.includes("_glass")&&!n.includes("xham")&&!n.includes("veshja");
+  if(!isEngine&&!IS_DORE)return;
+  if(!obj.userData.origSaved){obj.userData.origSaved=true;obj.userData.origPos=obj.position.clone();obj.userData.origRot=obj.rotation.clone()}
+  if(!obj.userData.isCloned){obj.material=Array.isArray(obj.material)?obj.material.map(m=>m.clone()):obj.material.clone();obj.userData.isCloned=true}
+  const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+  mats.forEach(m=>{
+   if(m._trueOrigEmissive===undefined){m._trueOrigEmissive=m.emissive?m.emissive.clone():new THREE.Color(0);m._trueOrigEI=m.emissiveIntensity??1;m._trueOrigColor=m.color?m.color.clone():new THREE.Color(1,1,1)}
+   if(active){if(m.emissive)m.emissive.setHex(0xff0000);m.emissiveIntensity=.8;if(m.color)m.color.setHex(0xff3b30)}
+   else{if(m.emissive)m.emissive.copy(m._trueOrigEmissive);m.emissiveIntensity=m._trueOrigEI;if(m.color)m.color.copy(m._trueOrigColor)}
+  });
+  if(IS_DORE){
+   /* Modeli i Aveo-s i ka menteshat e gatshme te GLB (boshti vertical në
+      buzën e përparme të derës) — mjafton rrotullimi rreth origjinës.
+      Bashkë me derën lëvizin: paneli, doreza, xhami dhe korniza e xhamit
+      (të gjitha nyjet door_fl* / door_fr* kanë të njëjtën menteshë).
+      Hapen VETËM dyert e përparme. Të pasmet (door_rl/door_rr) vetëm
+      lyhen të kuqe kur shkyçet. */
+   const eshteBallore=n.includes("door_f");
+   const majtas=n.includes("_fl");
+   obj.position.copy(obj.userData.origPos);
+   obj.rotation.copy(obj.userData.origRot);
+   if(open&&eshteBallore)obj.rotation.y+=majtas?-0.55:0.55;
+  }
+ })
+};
 
  /* Theksimi i pjesës së prekur.
     Më parë ndryshohej vetëm "emissive" (drita që lëshon materiali) — por
@@ -3518,26 +3590,21 @@ window.addEventListener("load",()=>{
  }
  function partName(obj){
   let s="";while(obj&&obj!==scene){s+=" "+(obj.name||"").toLowerCase();obj=obj.parent}
-  if(s.includes("upper")||s.includes("roof")||s.includes("sunroof")||s.includes("panoram")||s.includes("tavan"))return"sunroof";
   if(s.includes("door")||s.includes("dyr")||s.includes("porta")||s.includes("detach_door"))return"door";
   if(s.includes("hood")||s.includes("bonnet")||s.includes("kapot"))return"engine";
+  if(s.includes("light"))return null;                    /* dritat: pa veprim */
   if((s.includes("glass")||s.includes("window")||s.includes("dritare"))&&!s.includes("roof"))return"windows";
   return null
  }
  function trigger(part,mesh){
   if(part==="door"){
    flashMesh(mesh);
-   if(!isDoorsOpen){sendCommand("UNLOCK");showFeedback("🔓 Duke shkyçur dyert")}
-   else{sendCommand("LOCK");showFeedback("🔒 Duke mbyllur dyert")}
+   if(!isDoorsOpen){if(sendCommand("UNLOCK"))showFeedback("🔓 Duke shkyçur dyert")}
+   else{if(sendCommand("LOCK"))showFeedback("🔒 Duke mbyllur dyert")}
   }else if(part==="engine"){
    flashMesh(mesh);
-   if(isEngineRunning){sendCommand("STOP");setTimeout(()=>sendCommand("LOCK"),500);showFeedback("🛑 Motorri u fik & Dyert u kyçën!")}
-   else{sendCommand("TRIP_MODE");showFeedback("🚀 Trip Mode u aktivizua!")}
-  }else if(part==="sunroof"){
-   if(userRole==="guest"){showFeedback("⛔ Nuk keni akses për tavanin");return}
-   if(!confirm("A je i sigurt që do të lëvizësh TAVANIN?\n\n"+
-     "Sigurohu që nuk ka gjë mbi tavan dhe askush nuk ka duart aty."))return;
-   flashMesh(mesh,8000);sendCommand("SUNROOF");showFeedback("🪟 Duke lëvizur tavanin...")
+   if(isEngineRunning){if(sendCommand("STOP")){setTimeout(()=>sendCommand("LOCK"),500);showFeedback("🛑 Motorri u fik & Dyert u kyçën!")}}
+   else{if(sendCommand("TRIP_MODE"))showFeedback("🚀 Trip Mode u aktivizua!")}
   }else if(part==="windows"){showFeedback("ℹ️ Përdor butonin XHAMAT në ekran")}
  }
  function tap(e){
@@ -3546,14 +3613,14 @@ window.addEventListener("load",()=>{
   pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;
   raycaster.setFromCamera(pointer,camera);
   const hits=raycaster.intersectObject(carModel,true);if(!hits.length)return;
-  const hit=hits[0];if(hit.object===sunroofMesh)return trigger("sunroof",hit.object);
+  const hit=hits[0];
   const p=partName(hit.object);if(p)trigger(p,hit.object);else showFeedback("🤔 Pjesë e panjohur")
  }
  function resize(){if(!renderer)return;const w=Math.max(viewer.clientWidth,100),h=Math.max(viewer.clientHeight,100);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
  window.__resize3D=resize;
 
  /* 0 = 3/4 ballor (si në dizajn) • 1 = anash • 2 = 3/4 prapa • 3 = nga lart */
- const VIEWS=[[-4.9,2.5,6.4],[7.6,1.9,0],[4.6,2.6,-6.2],[0,8.4,.2]];
+ const VIEWS=[[4.9,2.5,6.4],[7.6,1.9,0],[4.6,2.6,-6.2],[0,8.4,.2]];
  const START=VIEWS[0];
  window.setView=function(i){
   if(!camera||!controls)return;
@@ -3590,14 +3657,12 @@ window.addEventListener("load",()=>{
   new THREE.GLTFLoader().load(MODEL_URL,g=>{
    carModel=g.scene;
    const pearl=new THREE.Color(0xF2F4F5);
-   carModel.traverse(o=>{if(!o.isMesh||!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{const n=String(m.name||"").toLowerCase();if(n==="carpaint"||n.includes("carpaint")){m.color.copy(pearl);if("metalness"in m)m.metalness=.45;if("roughness"in m)m.roughness=.24}})});
+   carModel.traverse(o=>{if(!o.isMesh||!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{const n=String(m.name||"").toLowerCase();if(n==="carpaint"||n.includes("carpaint")||n==="body"){m.color.copy(pearl);if("metalness"in m)m.metalness=.35;if("roughness"in m)m.roughness=.28}})});
    const box=new THREE.Box3().setFromObject(carModel),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1,scale=7.9/max;
    carModel.scale.setScalar(scale);
    carModel.position.x=-center.x*scale;carModel.position.z=-center.z*scale;carModel.position.y=-box.min.y*scale;
    scene.add(carModel);
-   const sg=new THREE.PlaneGeometry(size.x*.28,size.z*.20),sm=new THREE.MeshStandardMaterial({color:0x050505,roughness:.1,metalness:.8,side:THREE.DoubleSide});
-   sunroofMesh=new THREE.Mesh(sg,sm);sunroofMesh.rotation.x=-Math.PI/2;
-   sunroofMesh.position.set(center.x,box.max.y,center.z-size.z*.12);carModel.add(sunroofMesh);
+   /* Aveo Sonic nuk ka tavan — asnje plan i zi mbi makinë. */
 
    /* unaza ndriçuese nën makinë (si në dizajn) */
    const carH=size.y*scale,carL=Math.max(size.x,size.z)*scale;
@@ -3616,7 +3681,7 @@ window.addEventListener("load",()=>{
    loading.style.display="none";
    setCarPartState("engine",isEngineRunning);
    setCarPartState("doors",isDoorsOpen,deraRealishtHapur);
-  },undefined,e=>{loading.innerHTML="⚠️ Modeli 3D nuk u ngarkua<br><span style=\"opacity:.7\">vendos 2018_hyundai_i30_n.glb pranë index.html</span>";console.error(e)});
+  },undefined,e=>{loading.innerHTML="⚠️ Modeli 3D nuk u ngarkua<br><span style=\"opacity:.7\">vendos chevrolet_aveo_sonic.glb pranë index.html</span>";console.error(e)});
 
   canvas.addEventListener("pointerdown",e=>downPos={x:e.clientX,y:e.clientY});
   canvas.addEventListener("pointerup",e=>{if(!downPos)return;const dx=e.clientX-downPos.x,dy=e.clientY-downPos.y;downPos=null;if(Math.hypot(dx,dy)<8)tap(e)});
@@ -3628,6 +3693,5 @@ window.addEventListener("load",()=>{
  init();
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fb0a0958c3ed2b',t:'MTc5ODIzNTE5Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fb0a0958c3ed2b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
