@@ -659,7 +659,7 @@ body.guest .gnote{display:block}
     <!-- Rreshti 1: NDIZ · SHKYÇ · UDHËTIM · MBYLLJE TOTALE
          Rreshti 2: XHAMAT · GPS · ÇELËSI SERVISIT -->
     <div class="actions">
-      <button id="btn-engine" class="btn bgreen" onclick="sendCommand('START')">
+      <button id="btn-engine" class="btn bgreen" onclick="motorAction()">
         <span id="icon-engine"><svg class="ico-lg" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></span>
         <span class="lbl" id="lbl-engine">NDIZ</span></button>
 
@@ -695,6 +695,7 @@ body.guest .gnote{display:block}
     <div class="card">
       <div class="title">TELEMETRIA E PLOTË</div>
       <div class="row"><span>RRJETI</span><b data-m="online">--</b></div>
+      <div class="row"><span>MARSHI</span><b data-m="neutral">--</b></div>
       <div class="row"><span>MOTORI</span><b data-m="engine">OFF</b></div>
       <div class="row"><span>DYERT</span><b data-m="locks">TË MBYLLURA</b></div>
       <div class="row"><span>ÇELËSI SERVISIT</span><b data-m="key">JO AKTIV</b></div>
@@ -1198,6 +1199,7 @@ const mqttClient=new Paho.Client(MQTT_HOST,MQTT_PORT,"/mqtt","App_"+Math.random(
 
 let carTimer,carLastMsgAt=0,carOnline=false,isMqttConnected=false,isEngineRunning=false,userRole="guest";
 let isDoorsOpen=false,isKeyActive=false,carKm=0,isAcOn=false;
+let neutralOn=true;   /* marshe manuale: false = leva eshte ne marsh */
 /* Dera REALE sipas sensorit (fusha "do" nga ESP-ja).
    Ndryshe nga isDoorsOpen (që do të thotë vetëm "e shkyçur"), kjo tregon
    nëse dera është fizikisht e hapur. Përdoret vetëm për modelin 3D.
@@ -1736,6 +1738,18 @@ function showFeedback(t,dur){
  e.textContent=t;e.classList.add("show");
  clearTimeout(showFeedback.t);
  showFeedback.t=setTimeout(()=>e.classList.remove("show"),dur||1800)
+}
+/* =========================================================================
+   NDIZ / FIK — me siguri marshi
+   Marse manuale: nese leva nuk eshte ne NEUTRAL, app-i NUK e dergon START-in.
+   (Firmware-i e kontrollon perseri vete — kjo eshte vetem shtresa e pare.)
+   ========================================================================= */
+function motorAction(){
+ if(!isEngineRunning && !neutralOn){
+  showFeedback("⚠️ Makina është në marshë — nuk niset. Vëre në neutral.",3500);
+  return false
+ }
+ return sendCommand(isEngineRunning?"STOP":"START")
 }
 function toggleKey(){sendCommand(isKeyActive?"KEY_OFF":"KEY_ON")}
 
@@ -2617,6 +2631,12 @@ mqttClient.onMessageArrived=msg=>{
   }
 
   /* MOTORI: OFF = JESHIL • NDEZUR = KUQ */
+  /* MARSHI (marshe manuale): 1 = neutral, 0 = ne marsh */
+  if(d.nt!==undefined){
+   neutralOn=d.nt===1;
+   mirror("neutral",neutralOn?"NEUTRAL":"NË MARSHË",neutralOn?"green":"red");
+  }
+
   if(d.e!==undefined){
    isEngineRunning=d.e===1;
    const e=document.getElementById("val-engine"),i=document.getElementById("icon-engine"),l=document.getElementById("lbl-engine");
@@ -2625,7 +2645,7 @@ mqttClient.onMessageArrived=msg=>{
    i.innerHTML=isEngineRunning?ICON.stop:ICON.power;
    l.textContent=isEngineRunning?"FIK MOTORRIN":"NDIZ MOTORRIN";
    document.getElementById("btn-engine").className="btn "+(isEngineRunning?"bred":"bgreen");
-   document.getElementById("btn-engine").onclick=()=>sendCommand(isEngineRunning?"STOP":"START");
+   document.getElementById("btn-engine").onclick=motorAction;
    mirror("engine",isEngineRunning?"NDEZUR":"OFF",isEngineRunning?"red":"green");
    if(window.setCarPartState)window.setCarPartState("engine",isEngineRunning);
   }
@@ -3604,7 +3624,10 @@ window.setCarPartState=function(part,active,open){
   }else if(part==="engine"){
    flashMesh(mesh);
    if(isEngineRunning){if(sendCommand("STOP")){setTimeout(()=>sendCommand("LOCK"),500);showFeedback("🛑 Motorri u fik & Dyert u kyçën!")}}
-   else{if(sendCommand("TRIP_MODE"))showFeedback("🚀 Trip Mode u aktivizua!")}
+   else{
+    if(!neutralOn){showFeedback("⚠️ Makina është në marshë — nuk niset.",3500);return}
+    if(sendCommand("TRIP_MODE"))showFeedback("🚀 Trip Mode u aktivizua!")
+   }
   }else if(part==="windows"){showFeedback("ℹ️ Përdor butonin XHAMAT në ekran")}
  }
  function tap(e){
